@@ -1,0 +1,1 @@
+{"name":"inspectr","version":3,"tags":["dev","json"],"owner":{"login":"ada","site":"https://example.com/?a=1&b=2"},"items":[{"id":1,"title":"One","price":9.5},{"id":2,"title":"Two, \"quoted\"","price":null}],"weird key":true}

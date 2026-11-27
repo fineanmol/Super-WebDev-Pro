@@ -1,13 +1,23 @@
-// Pagewright service worker.
+// Inspectr service worker.
 // Handles the few things a content script cannot do on its own: capturing the
 // visible tab, saving files through the downloads API, reading page globals
 // for the Tech Stack detector, letting the Responsive Viewer frame the page,
 // the keyboard command, and the first-run experience. Everything stays on the
 // user's machine.
+//
+// Module service worker. Tool groups add background work in
+// background/handlers/<group>.js; content scripts reach a handler with
+// sendBg("<group>:<name>", payload) (src/core/bg.js). Every route, core or
+// group, only answers our own content scripts running in a real tab.
+import { handlers as devHandlers } from "./background/handlers/dev.js";
+import { handlers as designHandlers } from "./background/handlers/design.js";
+import { handlers as seoHandlers } from "./background/handlers/seo.js";
+import { handlers as dataHandlers } from "./background/handlers/data.js";
+import { handlers as utilHandlers } from "./background/handlers/util.js";
 
 const CONTENT_SCRIPT = "dist/content.js";
 const HUD_HOST_ID = "super-webdev-hud-host";
-const DOWNLOAD_FOLDER = "Pagewright";
+const DOWNLOAD_FOLDER = "Inspectr";
 const MAX_FILENAME_LENGTH = 120;
 // The toolkit only saves images and text exports; anything else is refused so
 // a compromised page cannot drop executables into the Downloads folder.
@@ -287,6 +297,85 @@ chrome.runtime.onInstalled.addListener(async (details) => {
 });
 
 // ---------------------------------------------------------------------------
+// Routed actions: { action, payload } -> { ok: true, result } | { ok: false, error }
+// Core actions are defined here; "<group>:<name>" goes to that group's
+// handlers module.
+// ---------------------------------------------------------------------------
+
+const GROUP_HANDLERS = {
+  dev: devHandlers,
+  design: designHandlers,
+  seo: seoHandlers,
+  data: dataHandlers,
+  util: utilHandlers,
+};
+
+// Must match manifest "optional_permissions" (and OPTIONAL_PERMISSIONS in
+// src/core/tool-catalog.js).
+const OPTIONAL_PERMISSIONS = new Set(["cookies", "tabs", "browsingData", "userScripts"]);
+const TOOL_ID_RE = /^[a-z0-9-]{1,40}$/;
+
+function permissionList(request) {
+  const raw = Array.isArray(request.permissions) ? request.permissions : [request.perm];
+  const list = raw.filter((p) => typeof p === "string" && OPTIONAL_PERMISSIONS.has(p));
+  if (!list.length || list.length !== raw.length) throw new Error("Unknown permission.");
+  return [...new Set(list)];
+}
+
+const CORE_HANDLERS = {
+  async ping() {
+    return { pong: true };
+  },
+  // { permissions: [..] } (or { perm }) -> true when all are granted.
+  async hasPermission(request) {
+    const permissions = permissionList(request);
+    return chrome.permissions.contains({ permissions });
+  },
+  // { permissions: [..], tool } -> opens permissions.html next to the tab.
+  async openPermissionPage(request, sender) {
+    const permissions = permissionList(request);
+    const tool = typeof request.tool === "string" && TOOL_ID_RE.test(request.tool) ? request.tool : "";
+    const qs = new URLSearchParams({ perm: permissions.join(","), tool, tab: String(sender.tab.id) });
+    const created = await chrome.tabs.create({
+      url: chrome.runtime.getURL(`permissions.html?${qs}`),
+      index: typeof sender.tab.index === "number" ? sender.tab.index + 1 : undefined,
+      openerTabId: sender.tab.id,
+      windowId: sender.tab.windowId,
+    });
+    return { opened: true, tabId: created && created.id };
+  },
+};
+
+function routeFor(action) {
+  if (Object.prototype.hasOwnProperty.call(CORE_HANDLERS, action)) return CORE_HANDLERS[action];
+  const m = /^([a-z]+):([A-Za-z0-9_]+)$/.exec(action);
+  if (!m) return null;
+  const group = GROUP_HANDLERS[m[1]];
+  if (!group || !Object.prototype.hasOwnProperty.call(group, m[2])) return null;
+  return typeof group[m[2]] === "function" ? group[m[2]] : null;
+}
+
+function isRoutedAction(action) {
+  return Object.prototype.hasOwnProperty.call(CORE_HANDLERS, action) || /^[a-z]+:/.test(action);
+}
+
+function runRoutedAction(request, sender, sendResponse) {
+  const handler = routeFor(request.action);
+  if (!handler) {
+    sendResponse({ ok: false, error: `Unknown action: ${request.action.slice(0, 80)}` });
+    return false;
+  }
+  const payload = request.payload && typeof request.payload === "object" && !Array.isArray(request.payload) ? request.payload : {};
+  Promise.resolve()
+    .then(() => handler(payload, sender))
+    .then(
+      (result) => sendResponse({ ok: true, result: result === undefined ? null : result }),
+      (err) => sendResponse({ ok: false, error: (err && err.message) || String(err) })
+    );
+  return true;
+}
+
+// ---------------------------------------------------------------------------
 // Messages from the content script
 // ---------------------------------------------------------------------------
 
@@ -387,6 +476,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     return true;
   }
 
+  if (isRoutedAction(request.action)) return runRoutedAction(request, sender, sendResponse);
+
   return false;
 });
 
@@ -425,6 +516,10 @@ async function handleCommand(command, tab) {
     // Protected page or the user revoked site access; nothing to do.
   }
 }
+
+// Module workers do not put top-level functions on the global scope; the E2E
+// harness calls the command handler directly.
+globalThis.handleCommand = handleCommand;
 
 chrome.commands.onCommand.addListener((command, tab) => {
   handleCommand(command, tab);

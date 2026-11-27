@@ -1,8 +1,15 @@
 import { state } from '../state.js';
 import { activateTool, deactivateCurrentTool, openCommandPalette, closeCommandPalette } from '../core/tool-manager.js';
 import { closeDrawer, onDrawerCloseClick } from './drawer.js';
+import { hideHighlight } from './highlight.js';
 import { openDashboardDrawer } from '../features/dashboard.js';
 import { showToast, clearToastTimer } from './toast.js';
+import { setupToolList, markActiveButton, closeToolMenu } from './sidebar-tools.js';
+
+// __INSPECTR_E2E__ is defined by scripts/build.mjs: false for every build
+// that ships, true only for the E2E harness's private copy.
+/* global __INSPECTR_E2E__ */
+const SHADOW_MODE = typeof __INSPECTR_E2E__ !== "undefined" && __INSPECTR_E2E__ ? "open" : "closed";
 
 // Returns true when the HUD exists (or was just created). Documents that are
 // not HTML (standalone SVG, XML) get no HUD and every caller bails out.
@@ -27,7 +34,12 @@ export   function ensureHUD({ collapsed = false } = {}) {
     // contentEditable <body>.
     root.appendChild(state.hostEl);
 
-    state.shadowRoot = state.hostEl.attachShadow({ mode: "open" });
+    // Closed: page scripts cannot reach into the HUD (hostEl.shadowRoot is
+    // null for them), so a hostile page can neither read what the tools show
+    // (other tabs, cookies, API responses, saved notes) nor click their
+    // buttons. Only the E2E build (scripts/build.mjs --e2e) opens it, so
+    // Playwright can drive the UI.
+    state.shadowRoot = state.hostEl.attachShadow({ mode: SHADOW_MODE });
 
     // Inject SVG turbulence displacement filters for glass refraction
     const svgFilters = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -57,19 +69,19 @@ export   function ensureHUD({ collapsed = false } = {}) {
       :host {
         font-family: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         color: #f7f7fa;
-        --bg-main: #0c0c0e;
+        --bg-main: #0b1115;
         --border-color: rgba(255, 255, 255, 0.1);
         --text-primary: #f7f7fa;
         --text-secondary: #9a9aa3;
-        --accent-purple: #b8a3fc;
-        --accent-indigo: #6366f1;
-        --accent-gradient: linear-gradient(135deg, #b8a3fc, #6366f1);
+        --accent-purple: #5eead4;
+        --accent-indigo: #0ea5e9;
+        --accent-gradient: linear-gradient(135deg, #5eead4, #0ea5e9);
         --accent-emerald: #6ee7a8;
         --accent-rose: #f472b6;
         
-        --glass-tint: #1212189e;
-        --glass-tint-strong: #1c1c24c7;
-        --drawer-bg: #17171deb;
+        --glass-tint: #0f171c9e;
+        --glass-tint-strong: #16212ac7;
+        --drawer-bg: #121b22eb;
         --glass-sheen: linear-gradient(160deg, #ffffff38 0%, #ffffff0a 38%, #fff0 60%, #ffffff0f 100%);
         --glass-edge: 1px solid #ffffff24;
         --glass-spec-top: inset 0 1px 0 #ffffff52;
@@ -340,7 +352,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
       }
 
       .sidebar-btn.active-tool:before {
-        background: radial-gradient(120% 80% at 50% 0%, var(--accent-indigo), rgba(99, 102, 241, 0.2) 70%);
+        background: radial-gradient(120% 80% at 50% 0%, var(--accent-indigo), rgba(14, 165, 233, 0.2) 70%);
         box-shadow: inset 0 1px 0 rgba(255,255,255,0.2);
       }
 
@@ -351,6 +363,142 @@ export   function ensureHUD({ collapsed = false } = {}) {
         margin: 4px 0;
         flex-shrink: 0;
       }
+
+      /* Category groups in the tool list (sidebar-tools.js). */
+      .sidebar-pinned > .sidebar-cat { scroll-snap-align: start; }
+      .sidebar-cat {
+        flex-shrink: 0;
+        /* Labels are 12px (the HUD's minimum text size), so they use the
+           short title-case names and the full rail width, with no chevron;
+           an open group is tinted teal instead. */
+        width: 100%;
+        max-width: 44px;
+        /* 16px tall with no top margin: the same 20px pitch as before the
+           labels grew to 12px, so 13 groups still fit under the favorites. */
+        height: 16px;
+        margin-top: 0;
+        padding: 0;
+        border: none;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        white-space: nowrap;
+        background: rgba(255, 255, 255, 0.06);
+        color: #c4c4cc;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: 0;
+        cursor: pointer;
+        transition: background var(--t), color var(--t);
+      }
+      /* Closed groups stack tightly so 13 of them fit under the favorites. */
+      .sidebar-cat[aria-expanded="false"] + .sidebar-cat { margin-top: -2px; }
+      .sidebar-cat:hover { background: rgba(255, 255, 255, 0.14); color: var(--text-primary); }
+      .sidebar-cat[aria-expanded="true"] { color: var(--accent-purple); background: rgba(94, 234, 212, 0.14); }
+      .sidebar-cat[aria-expanded="true"]:hover { background: rgba(94, 234, 212, 0.22); }
+      .sidebar-btn.collapsed-item { display: none; }
+      .sidebar-btn.dragging { opacity: 0.4; }
+      .sidebar-btn.drop-before { box-shadow: 0 -2px 0 0 var(--accent-purple); }
+      .sidebar-btn.drop-after { box-shadow: 0 2px 0 0 var(--accent-purple); }
+      .sidebar-cat.drop-after, .sidebar-fav-divider.drop-before { box-shadow: 0 0 0 2px var(--accent-purple); }
+      .sidebar-fav-divider { margin: 2px 0; }
+
+      /* Right-click / long-press menu for sidebar buttons. */
+      .sidebar-menu {
+        position: fixed;
+        z-index: 2147483647;
+        min-width: 200px;
+        padding: 6px;
+        border-radius: 12px;
+        background: #121b22f5;
+        border: var(--glass-edge);
+        box-shadow: var(--glass-spec-top), var(--glass-shadow-md);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font-family: inherit;
+      }
+      .sidebar-menu-item {
+        border: none;
+        background: none;
+        color: var(--text-primary);
+        text-align: left;
+        font-family: inherit;
+        font-size: 13px;
+        padding: 7px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .sidebar-menu-item:hover, .sidebar-menu-item:focus-visible { background: rgba(94, 234, 212, 0.15); outline: none; }
+      .sidebar-menu-item[disabled] { color: #8a8a94; cursor: default; background: none; }
+      .sidebar-menu-sep { height: 1px; margin: 4px 6px; background: rgba(255, 255, 255, 0.1); }
+
+      /* Command palette icons */
+      .cmd-label svg { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; color: var(--accent-purple); }
+
+      /* Permission gate (src/core/permissions.js) */
+      .perm-gate-list { margin: 10px 0 12px; padding-left: 18px; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
+      .perm-gate-list strong { color: var(--text-primary); }
+      .perm-gate-btn {
+        border: none;
+        border-radius: 8px;
+        padding: 8px 14px;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        color: #062a26;
+        background: var(--accent-purple);
+      }
+      .perm-gate-note { margin-top: 8px; }
+
+      /* Settings > Sidebar layout editor (settings.js) */
+      .layout-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+      .layout-action {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #fff;
+        border-radius: 6px;
+        padding: 7px 12px;
+        font-size: 12px;
+        font-family: inherit;
+        cursor: pointer;
+      }
+      .layout-action:hover { background: rgba(255, 255, 255, 0.1); }
+      .layout-reset { color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+      .layout-sections { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+      .layout-section { background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 10px 12px; }
+      .layout-section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+      .layout-section-head h3 { font-size: 13px; margin: 0; color: #fff; font-weight: 600; }
+      .layout-count { font-size: 12px; color: var(--text-secondary); font-weight: 500; margin-left: 4px; }
+      .layout-row { display: flex; align-items: center; gap: 6px; padding: 3px 0; font-size: 13px; }
+      .layout-row.is-hidden .layout-name { color: var(--text-secondary); text-decoration: line-through; }
+      .layout-icon { color: var(--accent-purple); display: flex; }
+      .layout-icon svg { width: 16px; height: 16px; }
+      .layout-name { flex: 1; min-width: 0; color: var(--text-primary); }
+      .layout-btn {
+        background: none;
+        border: 1px solid transparent;
+        color: var(--text-secondary);
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        border-radius: 6px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .layout-btn:hover:not([disabled]) { background: rgba(255, 255, 255, 0.08); color: #fff; }
+      .layout-btn[disabled] { opacity: 0.3; cursor: default; }
+      .layout-pin { color: #75757f; }
+      .layout-pin.on { color: #fbbf24; }
+      .layout-show { font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
+      .layout-empty { font-size: 12px; color: var(--text-secondary); padding: 4px 0; }
 
       /* Hover Tooltips sliding */
       .sidebar-tip {
@@ -366,7 +514,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         opacity: 0;
         transition: opacity var(--t), transform var(--t-spr);
         padding: 6px 12px;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 600;
         position: absolute;
         top: 50%;
@@ -513,6 +661,8 @@ export   function ensureHUD({ collapsed = false } = {}) {
         transform: translateX(-15px);
       }
 
+      .hud-no-anim, .hud-no-anim * { transition: none !important; }
+
       .drawer-panel-left.visible {
         transform: translateX(0) !important;
       }
@@ -566,7 +716,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
          it with inline styles, so match those too. */
       .drawer-content .sdp-muted,
       .drawer-content p[style*="--text-secondary"],
-      .drawer-content [style*="var(--text-secondary)"]:is([style*="font-size: 9"], [style*="font-size:9"], [style*="font-size: 10"], [style*="font-size:10"], [style*="font-size: 11px"], [style*="font-size:11px"]) {
+      .drawer-content [style*="var(--text-secondary)"]:is([style*="font-size: 9"], [style*="font-size:9"], [style*="font-size: 10"], [style*="font-size:10"], [style*="font-size: 12px"], [style*="font-size:12px"]) {
         font-size: 12px !important;
         line-height: 1.45;
       }
@@ -629,9 +779,9 @@ export   function ensureHUD({ collapsed = false } = {}) {
       .highlight-label {
         position: fixed;
         background-color: var(--accent-purple);
-        color: #0c0c0e;
+        color: #0b1115;
         padding: 2px 6px;
-        font-size: 10px;
+        font-size: 12px;
         font-weight: 700;
         border-radius: 3px;
         pointer-events: none;
@@ -657,7 +807,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         font-family: 'Outfit', system-ui, -apple-system, sans-serif;
         overflow: hidden;
         pointer-events: none;
-        font-size: 11px;
+        font-size: 12px;
       }
 
       .tooltip-hierarchy {
@@ -665,7 +815,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         padding: 8px 12px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.05);
         font-family: monospace;
-        font-size: 10px;
+        font-size: 12px;
         color: rgba(255, 255, 255, 0.45);
         line-height: 1.4;
         word-break: break-all;
@@ -693,7 +843,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         display: flex;
         align-items: center;
         gap: 6px;
-        font-size: 10.5px;
+        font-size: 12px;
         color: rgba(255, 255, 255, 0.65);
         margin-top: 3px;
       }
@@ -706,7 +856,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         padding: 8px 12px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.05);
         font-family: monospace;
-        font-size: 11px;
+        font-size: 12px;
         max-height: 180px;
         overflow-y: auto;
         line-height: 1.45;
@@ -746,7 +896,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
 
       .tooltip-footer {
         padding: 6px 12px;
-        font-size: 9px;
+        font-size: 12px;
         color: rgba(255, 255, 255, 0.35);
         background: rgba(0, 0, 0, 0.1);
       }
@@ -821,12 +971,12 @@ export   function ensureHUD({ collapsed = false } = {}) {
       }
 
       .cmd-item.active {
-        background: rgba(184, 163, 252, 0.15);
+        background: rgba(94, 234, 212, 0.15);
         color: #f7f7fa;
       }
 
       .cmd-shortcut {
-        font-size: 10px;
+        font-size: 12px;
         font-family: monospace;
         background: rgba(255, 255, 255, 0.05);
         padding: 2px 6px;
@@ -925,7 +1075,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         justify-content: center;
         margin-top: 10px;
         font-family: monospace;
-        font-size: 9px;
+        font-size: 12px;
       }
 
       .box-model-layer {
@@ -943,14 +1093,14 @@ export   function ensureHUD({ collapsed = false } = {}) {
         top: 2px;
         left: 4px;
         color: var(--text-secondary);
-        font-size: 8px;
+        font-size: 12px;
         text-transform: uppercase;
       }
 
       .box-model-margin { background: rgba(249, 115, 22, 0.05); border-color: rgba(249, 115, 22, 0.3); }
       .box-model-border { background: rgba(234, 179, 8, 0.05); border-color: rgba(234, 179, 8, 0.3); }
       .box-model-padding { background: rgba(110, 231, 168, 0.05); border-color: rgba(110, 231, 168, 0.3); }
-      .box-model-content { background: rgba(184, 163, 252, 0.1); border-color: rgba(184, 163, 252, 0.4); padding: 8px 16px; font-weight: 700; color: #f7f7fa; }
+      .box-model-content { background: rgba(94, 234, 212, 0.1); border-color: rgba(94, 234, 212, 0.4); padding: 8px 16px; font-weight: 700; color: #f7f7fa; }
 
       .inspector-tabs {
         display: flex;
@@ -982,7 +1132,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         justify-content: space-between;
         padding: 6px 0;
         border-bottom: 1px solid rgba(255, 255, 255, 0.03);
-        font-size: 11px;
+        font-size: 12px;
         font-family: monospace;
       }
 
@@ -1041,7 +1191,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         align-items: center;
         gap: 8px;
         color: rgba(255, 255, 255, 0.4);
-        font-size: 11px;
+        font-size: 12px;
       }
 
       .inspector-meta-btn {
@@ -1066,7 +1216,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         border-radius: 6px;
         color: rgba(255, 255, 255, 0.85);
         font-family: monospace;
-        font-size: 11px;
+        font-size: 12px;
         padding: 8px 12px;
         margin: 10px 0 14px 0;
         box-sizing: border-box;
@@ -1106,8 +1256,8 @@ export   function ensureHUD({ collapsed = false } = {}) {
       }
 
       .inspector-filter-btn.active {
-        color: #b8a3fc;
-        background: rgba(184, 163, 252, 0.15);
+        color: #5eead4;
+        background: rgba(94, 234, 212, 0.15);
       }
 
       /* Properties rows */
@@ -1144,7 +1294,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         padding: 0;
         display: flex;
         align-items: center;
-        font-size: 11px;
+        font-size: 12px;
         transition: color 0.15s;
       }
 
@@ -1158,7 +1308,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
 
       .prop-label-name {
         font-family: monospace;
-        font-size: 11px;
+        font-size: 12px;
         color: rgba(255, 255, 255, 0.5);
         overflow: hidden;
         text-overflow: ellipsis;
@@ -1190,7 +1340,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         border: none;
         color: #f7f7fa;
         font-family: monospace;
-        font-size: 11px;
+        font-size: 12px;
         width: 100%;
         outline: none;
       }
@@ -1200,7 +1350,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         border: none;
         color: #f7f7fa;
         font-family: monospace;
-        font-size: 11px;
+        font-size: 12px;
         width: 100%;
         outline: none;
         cursor: pointer;
@@ -1235,7 +1385,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         width: 9px;
         height: 9px;
         border-radius: 50%;
-        background: #b8a3fc;
+        background: #5eead4;
         cursor: pointer;
         transition: transform 0.1s;
       }
@@ -1250,7 +1400,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         border-radius: 4px;
         color: #f7f7fa;
         font-family: monospace;
-        font-size: 10px;
+        font-size: 12px;
         width: 25px;
         text-align: center;
         padding: 2px 0;
@@ -1258,7 +1408,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
       }
 
       .prop-slider-unit {
-        font-size: 10px;
+        font-size: 12px;
         color: rgba(255, 255, 255, 0.35);
         font-family: monospace;
       }
@@ -1275,8 +1425,8 @@ export   function ensureHUD({ collapsed = false } = {}) {
       .add-prop-btn {
         background: none;
         border: none;
-        color: #b8a3fc;
-        font-size: 11px;
+        color: #5eead4;
+        font-size: 12px;
         cursor: pointer;
         padding: 4px 0;
         display: flex;
@@ -1309,7 +1459,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
       }
 
       .inspector-css-pane-title {
-        font-size: 10.5px;
+        font-size: 12px;
         font-family: monospace;
         color: rgba(255, 255, 255, 0.4);
         text-transform: uppercase;
@@ -1326,7 +1476,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         border-radius: 5px;
         color: rgba(255, 255, 255, 0.65);
         font-family: inherit;
-        font-size: 9.5px;
+        font-size: 12px;
         padding: 2px 6px;
         cursor: pointer;
         display: flex;
@@ -1346,7 +1496,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         border-radius: 6px;
         padding: 10px;
         font-family: monospace;
-        font-size: 11px;
+        font-size: 12px;
         line-height: 1.45;
         overflow-y: auto;
         flex: 1;
@@ -1367,6 +1517,9 @@ export   function ensureHUD({ collapsed = false } = {}) {
 
       /* Inspector Footer */
       .inspector-drawer-footer {
+        font-size: 12px;
+        color: var(--text-secondary);
+        flex-wrap: wrap;
         display: flex;
         align-items: center;
         gap: 12px;
@@ -1376,7 +1529,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
       }
 
       .inspector-footer-key {
-        font-size: 9px;
+        font-size: 12px;
         font-family: monospace;
         background: rgba(255, 255, 255, 0.04);
         padding: 1px 5px;
@@ -1388,7 +1541,9 @@ export   function ensureHUD({ collapsed = false } = {}) {
       /* Swatches & grid elements */
       .fonts-grid, .color-swatches-grid {
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
+        /* minmax(0, …): a long unbreakable line (a font stack, a hex list)
+           must not widen the column past the drawer. */
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
       }
 
@@ -1397,13 +1552,15 @@ export   function ensureHUD({ collapsed = false } = {}) {
         border: 1px solid rgba(255, 255, 255, 0.05);
         border-radius: 8px;
         padding: 12px;
+        min-width: 0;
+        overflow-wrap: anywhere;
         cursor: pointer;
         transition: all 0.2s ease;
       }
 
       .font-card:hover {
         background: rgba(255, 255, 255, 0.08);
-        border-color: rgba(184, 163, 252, 0.3);
+        border-color: rgba(94, 234, 212, 0.3);
       }
 
       .font-card-name {
@@ -1413,7 +1570,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
       }
 
       .font-card-preview {
-        font-size: 10px;
+        font-size: 12px;
         color: var(--text-secondary);
         overflow: hidden;
         text-overflow: ellipsis;
@@ -1446,7 +1603,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
       }
 
       .swatch-text {
-        font-size: 10px;
+        font-size: 12px;
         font-weight: 600;
         font-family: monospace;
       }
@@ -1485,7 +1642,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
       }
 
       .img-meta {
-        font-size: 9px;
+        font-size: 12px;
         color: var(--text-secondary);
         display: flex;
         justify-content: space-between;
@@ -1499,7 +1656,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
       .img-actions button {
         flex: 1;
         padding: 4px 0;
-        font-size: 9px;
+        font-size: 12px;
         font-weight: 600;
       }
 
@@ -1509,7 +1666,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         color: var(--text-primary);
         padding: 6px 12px;
         border-radius: 14px;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 500;
         cursor: pointer;
         transition: all 0.2s ease;
@@ -1564,7 +1721,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
       }
 
       .screenshot-content {
-        background: #0c0c0e;
+        background: #0b1115;
         border: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 16px;
         padding: 20px;
@@ -1638,7 +1795,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         border: 1px solid rgba(255, 255, 255, 0.05);
         border-radius: 6px;
         padding: 6px 10px;
-        font-size: 11px;
+        font-size: 12px;
       }
 
       .drawer-history-name {
@@ -1673,12 +1830,12 @@ export   function ensureHUD({ collapsed = false } = {}) {
         border-radius: 6px;
         padding: 6px 4px;
         color: var(--text-secondary);
-        font-size: 11px; font-weight: 600;
+        font-size: 12px; font-weight: 600;
         font-family: inherit;
         cursor: pointer;
       }
       .sdp-seg button.active, .sdp-seg button[aria-pressed="true"], .sdp-seg button[aria-selected="true"] {
-        background: rgba(184, 163, 252, 0.22);
+        background: rgba(94, 234, 212, 0.22);
         color: var(--text-primary);
       }
       .sdp-row {
@@ -1695,7 +1852,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         gap: 3px;
         padding: 1px 6px;
         border-radius: 8px;
-        font-size: 9px;
+        font-size: 12px;
         font-weight: 700;
         letter-spacing: 0.02em;
         background: rgba(255, 255, 255, 0.08);
@@ -1720,7 +1877,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         border-radius: 6px;
         color: var(--text-primary);
         padding: 5px 8px;
-        font: 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+        font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
         min-width: 0;
       }
       .sdp-select {
@@ -1729,7 +1886,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         border-radius: 6px;
         color: var(--text-primary);
         padding: 4px 6px;
-        font-size: 11px;
+        font-size: 12px;
         font-family: inherit;
       }
       .sdp-list-row {
@@ -1739,7 +1896,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         gap: 8px;
         padding: 5px 6px;
         border-radius: 6px;
-        font-size: 11px;
+        font-size: 12px;
         cursor: pointer;
       }
       .sdp-list-row:hover, .sdp-list-row:focus-visible { background: rgba(255, 255, 255, 0.06); }
@@ -1755,7 +1912,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         list-style: none;
       }
       details.sdp-section > summary::-webkit-details-marker { display: none; }
-      details.sdp-section > summary::before { content: "▸"; color: var(--text-secondary); font-size: 10px; }
+      details.sdp-section > summary::before { content: "▸"; color: var(--text-secondary); font-size: 12px; }
       details.sdp-section[open] > summary::before { content: "▾"; }
       details.sdp-section .sdp-section-body { padding: 0 8px 8px; }
       .contrast-slot {
@@ -1769,7 +1926,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
         border: 1px dashed rgba(255, 255, 255, 0.15);
         cursor: pointer;
       }
-      .contrast-slot.armed { border-color: var(--accent-purple); background: rgba(184, 163, 252, 0.08); }
+      .contrast-slot.armed { border-color: var(--accent-purple); background: rgba(94, 234, 212, 0.08); }
 
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after {
@@ -1800,7 +1957,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
     state.sidebarEl.innerHTML = `
       <!-- Top header branding -->
       <button class="sidebar-btn" id="sbtn-dashboard" title="Dashboard">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"></circle><line x1="15.5" y1="15.5" x2="21" y2="21"></line><line x1="10.5" y1="7.5" x2="10.5" y2="8.5"></line><line x1="10.5" y1="12.5" x2="10.5" y2="13.5"></line><line x1="7.5" y1="10.5" x2="8.5" y2="10.5"></line><line x1="12.5" y1="10.5" x2="13.5" y2="10.5"></line></svg>
         <div class="sidebar-tip">Dashboard</div>
       </button>
       
@@ -1812,86 +1969,8 @@ export   function ensureHUD({ collapsed = false } = {}) {
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
       </button>
       <div class="sidebar-scroll-rail" aria-hidden="true"><div class="sidebar-scroll-thumb"></div></div>
-      <div class="sidebar-pinned">
-        <!-- Inspect & edit (same grouping as the popup) -->
-        <button class="sidebar-btn" id="sbtn-css-inspector" title="CSS Inspector">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          <div class="sidebar-tip">CSS Inspector</div>
-        </button>
-        <button class="sidebar-btn" id="sbtn-live-text-editor" title="Text Editor">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-          <div class="sidebar-tip">Text Editor</div>
-        </button>
-        <button class="sidebar-btn" id="sbtn-export-element" title="Export Element">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline><line x1="14" y1="4" x2="10" y2="20"></line></svg>
-          <div class="sidebar-tip">Export Element</div>
-        </button>
-        <button class="sidebar-btn" id="sbtn-image-replacer" title="Image Swap">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-          <div class="sidebar-tip">Image Swap</div>
-        </button>
-        <div class="sidebar-divider" aria-hidden="true"></div>
-        <!-- Colors & fonts (same grouping as the popup) -->
-        <button class="sidebar-btn" id="sbtn-color-picker" title="Color Picker">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 1-1h3l9-9"></path><path d="M3 21v-3l9-9"></path><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"></path></svg>
-          <div class="sidebar-tip">Color Picker</div>
-        </button>
-        <button class="sidebar-btn" id="sbtn-color-palette" title="Color Palette">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line></svg>
-          <div class="sidebar-tip">Color Palette</div>
-        </button>
-        <button class="sidebar-btn" id="sbtn-fonts-changer" title="Font Changer">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" y1="20" x2="15" y2="20"></line><line x1="12" y1="4" x2="12" y2="20"></line></svg>
-          <div class="sidebar-tip">Font Changer</div>
-        </button>
-        <button class="sidebar-btn" id="sbtn-list-fonts" title="List Fonts">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-          <div class="sidebar-tip">List Fonts</div>
-        </button>
-        <div class="sidebar-divider" aria-hidden="true"></div>
-        <!-- Layout & capture (same grouping as the popup) -->
-        <button class="sidebar-btn" id="sbtn-page-ruler" title="Page Ruler">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M2 6l4 6-4 6M22 6l-4 6 4 6"></path></svg>
-          <div class="sidebar-tip">Page Ruler</div>
-        </button>
-        <button class="sidebar-btn" id="sbtn-page-outliner" title="Page Outliner">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
-          <div class="sidebar-tip">Page Outliner</div>
-        </button>
-        <button class="sidebar-btn" id="sbtn-move-element" title="Move Element">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 2 12 5 15"></polyline><polyline points="9 5 12 2 15 5"></polyline><polyline points="15 19 12 22 9 19"></polyline><polyline points="19 9 22 12 19 15"></polyline><line x1="2" y1="12" x2="22" y2="12"></line><line x1="12" y1="2" x2="12" y2="22"></line></svg>
-          <div class="sidebar-tip">Move Element</div>
-        </button>
-        <button class="sidebar-btn" id="sbtn-delete-element" title="Delete Element">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
-          <div class="sidebar-tip">Delete Element</div>
-        </button>
-        <button class="sidebar-btn" id="sbtn-extract-images" title="Extract Images">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-          <div class="sidebar-tip">Extract Images</div>
-        </button>
-        <button class="sidebar-btn" id="sbtn-take-screenshot" title="Screenshot">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-          <div class="sidebar-tip">Screenshot</div>
-        </button>
-        <div class="sidebar-divider" aria-hidden="true"></div>
-        <!-- Diagnostics (same grouping as the popup) -->
-        <button class="sidebar-btn" id="sbtn-tech-stack" title="Tech Stack">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
-          <div class="sidebar-tip">Tech Stack</div>
-        </button>
-        <button class="sidebar-btn" id="sbtn-seo-meta" title="SEO Meta">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
-          <div class="sidebar-tip">SEO Meta</div>
-        </button>
-        <button class="sidebar-btn" id="sbtn-a11y-audit" title="A11y Audit">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M6 20v-2a6 6 0 0 1 12 0v2"></path></svg>
-          <div class="sidebar-tip">A11y Audit</div>
-        </button>
-        <button class="sidebar-btn" id="sbtn-responsive-viewer" title="Responsive Viewer">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
-          <div class="sidebar-tip">Responsive Viewer</div>
-        </button>
+      <div class="sidebar-pinned" role="group" aria-label="Tools">
+        <!-- Rendered from the tool registry and the user's layout (sidebar-tools.js) -->
       </div>
       <button class="sidebar-scroll-btn sidebar-scroll-down" id="sbtn-scroll-down" type="button" aria-label="Scroll tools down" title="More tools below" tabindex="-1">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -1995,6 +2074,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
 
     // Wire up events
     setupSidebarEvents();
+    setupToolList();
     setupToolListOverflow();
     loadPersistentSettings();
     return true;
@@ -2013,7 +2093,11 @@ export   function ensureHUD({ collapsed = false } = {}) {
 
     const update = () => {
       const max = list.scrollHeight - list.clientHeight;
-      const overflowing = max > 1;
+      // While the chevrons show they take room from the list; judge overflow
+      // by the room the list would have without them, or the chevrons would
+      // keep themselves on screen after the window grows tall enough.
+      const room = wrap.classList.contains("overflowing") ? wrap.clientHeight : list.clientHeight;
+      const overflowing = list.scrollHeight - room > 1;
       wrap.classList.toggle("overflowing", overflowing);
       const atTop = list.scrollTop <= 1;
       const atBottom = list.scrollTop >= max - 1;
@@ -2034,6 +2118,7 @@ export   function ensureHUD({ collapsed = false } = {}) {
       const step = Math.max(40, Math.round(list.clientHeight * 0.6));
       list.scrollBy({ top: dir * step, behavior: "smooth" });
     };
+    state.refreshToolListOverflow = update;
     up.addEventListener("click", () => page(-1));
     down.addEventListener("click", () => page(1));
     list.addEventListener("scroll", update, { passive: true });
@@ -2068,7 +2153,8 @@ export   function applyDrawerPositionClass(pos) {
   }
 
 
-export   function setSidebarPosition(pos) {
+// `clickPoint` is where the user clicked to move the toolbar, if they did.
+export   function setSidebarPosition(pos, clickPoint = null) {
     if (!state.sidebarEl) return;
     state.sidebarPosition = pos;
     chrome.storage.local.set({ sidebarPosition: pos });
@@ -2088,10 +2174,22 @@ export   function setSidebarPosition(pos) {
 
     // Apply drawer position class (drawer is sibling of sidebar, not child)
     applyDrawerPositionClass(pos);
-    
-    // Close the drawer on swap to reset coordinates smoothly (an active tool
-    // keeps running; its sidebar button re-opens the drawer).
-    closeDrawer();
+
+    // Move sidebar and open panel to the new side in one frame. Animating the
+    // swap made the panel slide across the page, visible on both sides.
+    const moving = [state.sidebarEl, state.drawerEl, state.reopenTabEl].filter(Boolean);
+    moving.forEach((el) => el.classList.add("hud-no-anim"));
+    void state.sidebarEl.offsetWidth;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      moving.forEach((el) => el.classList.remove("hud-no-anim"));
+    }));
+
+    // The cursor is now over the page where the toolbar was: hide any hover
+    // highlight and ignore the pointer event Chrome fires at that spot.
+    if (clickPoint) {
+      hideHighlight();
+      state.hoverFrozenAt = clickPoint;
+    }
   }
 
 
@@ -2144,9 +2242,9 @@ export   function setupSidebarEvents() {
     });
 
     // Position Toggle
-    state.shadowRoot.getElementById("sbtn-settings-position").addEventListener("click", () => {
+    state.shadowRoot.getElementById("sbtn-settings-position").addEventListener("click", (e) => {
       const targetPos = state.sidebarPosition === "right" ? "left" : "right";
-      setSidebarPosition(targetPos);
+      setSidebarPosition(targetPos, { x: e.clientX, y: e.clientY });
       showToast(`Docked position: ${targetPos.toUpperCase()}`);
     });
 
@@ -2165,43 +2263,11 @@ export   function setupSidebarEvents() {
       openCommandPalette();
     });
 
-    // Tools Buttons binding
-    const tools = [
-      { id: "css-inspector", btnId: "sbtn-css-inspector" },
-      { id: "live-text-editor", btnId: "sbtn-live-text-editor" },
-      { id: "fonts-changer", btnId: "sbtn-fonts-changer" },
-      { id: "list-fonts", btnId: "sbtn-list-fonts" },
-      { id: "color-picker", btnId: "sbtn-color-picker" },
-      { id: "color-palette", btnId: "sbtn-color-palette" },
-      { id: "move-element", btnId: "sbtn-move-element" },
-      { id: "delete-element", btnId: "sbtn-delete-element" },
-      { id: "export-element", btnId: "sbtn-export-element" },
-      { id: "extract-images", btnId: "sbtn-extract-images" },
-      { id: "page-ruler", btnId: "sbtn-page-ruler" },
-      { id: "page-outliner", btnId: "sbtn-page-outliner" },
-      { id: "image-replacer", btnId: "sbtn-image-replacer" },
-      { id: "take-screenshot", btnId: "sbtn-take-screenshot" },
-      { id: "responsive-viewer", btnId: "sbtn-responsive-viewer" },
-      // New diagnostic tabs
-      { id: "tech-stack", btnId: "sbtn-tech-stack" },
-      { id: "seo-meta", btnId: "sbtn-seo-meta" },
-      { id: "a11y-audit", btnId: "sbtn-a11y-audit" },
-      { id: "settings", btnId: "sbtn-settings-drawer" }
-    ];
-
-    tools.forEach(tool => {
-      state.shadowRoot.getElementById(tool.btnId).addEventListener("click", () => {
-        if (state.activeTool === tool.id) {
-          const isOverlayTool = ["settings", "responsive-viewer"].includes(tool.id);
-          if (!isOverlayTool && state.drawerEl && !state.drawerEl.classList.contains("visible")) {
-            state.drawerEl.classList.add("visible");
-          } else {
-            deactivateCurrentTool();
-          }
-        } else {
-          activateTool(tool.id);
-        }
-      });
+    // Settings has a fixed button; every other tool button is rendered and
+    // wired by sidebar-tools.js (delegated clicks, menu, drag and drop).
+    state.shadowRoot.getElementById("sbtn-settings-drawer").addEventListener("click", () => {
+      if (state.activeTool === "settings") deactivateCurrentTool();
+      else activateTool("settings");
     });
   }
 
@@ -2210,6 +2276,7 @@ export   function setupSidebarEvents() {
 export function destroyHUD() {
   deactivateCurrentTool();
   closeCommandPalette();
+  closeToolMenu();
   clearToastTimer();
   chrome.storage.local.set({ hudEnabled: false }, () => {
     if (state.hostEl) {
@@ -2229,31 +2296,9 @@ export function destroyHUD() {
   });
 }
 
-export   function updateSidebarActiveBtn() {
-    if (!state.sidebarEl) return;
-    state.sidebarEl.querySelectorAll(".sidebar-btn").forEach(btn => {
-      btn.classList.remove("active-tool");
-    });
-
-    if (state.activeTool) {
-      const btnId = state.activeTool === "settings" ? "sbtn-settings-drawer" : `sbtn-${state.activeTool}`;
-      const activeBtn = state.shadowRoot.getElementById(btnId);
-      if (activeBtn) {
-        activeBtn.classList.add("active-tool");
-        // Keep the active tool fully visible in the scrolling tool list.
-        const list = activeBtn.closest(".sidebar-pinned");
-        if (list) {
-          const top = activeBtn.offsetTop - list.offsetTop;
-          const bottom = top + activeBtn.offsetHeight;
-          if (top < list.scrollTop + 6) list.scrollTop = Math.max(0, top - 6);
-          else if (bottom > list.scrollTop + list.clientHeight - 6) list.scrollTop = bottom - list.clientHeight + 6;
-        }
-      }
-    }
-    state.sidebarEl.querySelectorAll(".sidebar-btn").forEach(btn => {
-      btn.setAttribute("aria-pressed", btn.classList.contains("active-tool") ? "true" : "false");
-    });
-  }
+export function updateSidebarActiveBtn() {
+  markActiveButton();
+}
 
   // Toast
 

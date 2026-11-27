@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Toggles fixture</title>
+  <link rel="stylesheet" href="/site.css">
+  <style id="page-style">
+    body { font-family: Georgia, serif; background: rgb(250, 240, 230); margin: 0; }
+    .hero { background-image: url(/img/hero-bg.svg); height: 120px; }
+    .spin { width: 40px; height: 40px; background: teal; animation: spin 2s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .fixed-bar { position: fixed; bottom: 0; left: 0; right: 0; height: 40px; background: #222; color: #fff; }
+    .sticky { position: sticky; top: 0; background: #ddd; }
+    .gone { display: none; }
+  </style>
+</head>
+<body>
+  <div class="sticky" id="sticky">Sticky header</div>
+  <div class="hero" id="hero"></div>
+  <p id="styled" style="color: rgb(200, 0, 0); font-weight: bold">Inline styled text</p>
+  <img id="img-alt" src="/img/photo.png" alt="A sunny beach" width="120" height="80">
+  <img id="img-noalt" src="/img/logo.svg" width="120" height="40">
+  <img id="img-deco" src="/img/decorative.svg" alt="" width="40" height="40">
+  <div id="hidden-class" class="gone">Hidden by class</div>
+  <div id="hidden-attr" hidden>Hidden by attribute</div>
+  <div id="hidden-inline" style="display:none">Hidden inline</div>
+  <span id="invisible" style="visibility: hidden">Invisible text</span>
+  <div class="spin" id="spinner"></div>
+  <div id="waapi" style="width:20px;height:20px;background:orange"></div>
+  <div class="fixed-bar" id="fixed-bar">Cookie banner</div>
+  <script>
+    window.__anim = document.getElementById("waapi").animate([{ opacity: 1 }, { opacity: 0.2 }], { duration: 4000, iterations: Infinity });
+  </script>
+</body>
+</html>

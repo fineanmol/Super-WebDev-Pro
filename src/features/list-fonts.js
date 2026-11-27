@@ -193,7 +193,7 @@ export function setupListFonts() {
   };
 
   const overviewHTML = () => `
-    <div class="fonts-grid" style="grid-template-columns:1fr;">
+    <div class="fonts-grid" style="grid-template-columns:minmax(0, 1fr);">
       ${fontList.map((f, i) => `
         <div class="font-card" data-idx="${i}" style="cursor:default;">
           <div class="font-card-name">${escapeHTML(f.info.declared)}</div>
@@ -202,7 +202,7 @@ export function setupListFonts() {
             ? `Not available, actually rendered with fallback: <b>${escapeHTML(f.info.family)}</b> `
             : `Rendered as declared · `}${sourceBadge(f.info)}</div>
           <div class="font-sample" style="font-size:16px; line-height:1.3; color:var(--text-primary); margin:6px 0;">The quick brown fox jumps over 0123456789</div>
-          <div class="font-card-preview sdp-mono" style="opacity:0.55; font-size:9px;" title="${escapeHTML(f.stack)}">${escapeHTML(f.stack.length > 70 ? f.stack.slice(0, 70) + "…" : f.stack)}</div>
+          <div class="font-card-preview sdp-mono" style="opacity:0.55; font-size:12px;" title="${escapeHTML(f.stack)}">${escapeHTML(f.stack.length > 70 ? f.stack.slice(0, 70) + "…" : f.stack)}</div>
         </div>`).join("") || '<div class="sdp-muted" style="text-align:center; padding:20px;">No fonts detected.</div>'}
     </div>
     ${iconList.length ? `
@@ -218,7 +218,7 @@ export function setupListFonts() {
       ${scale.map((s, i) => `
         <div class="sdp-list-row lf-scale-row" data-idx="${i}" tabindex="0" role="button" style="flex-direction:column; align-items:stretch; border-bottom:1px solid rgba(255,255,255,0.05);">
           <div class="lf-scale-sample" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text-primary);">Aa Quick brown fox</div>
-          <div class="sdp-row sdp-mono" style="font-size:10px; color:var(--text-secondary); justify-content:space-between;">
+          <div class="sdp-row sdp-mono" style="font-size:12px; color:var(--text-secondary); justify-content:space-between;">
             <span>${fmtPx(s.size)}px · ${+(s.size / rootSize).toFixed(3)}rem · ${escapeHTML(s.weight)} · lh ${escapeHTML(s.lineHeight)}</span>
             <span>${escapeHTML(s.family)} · ×${s.count}</span>
           </div>
@@ -232,7 +232,7 @@ export function setupListFonts() {
       <div class="audit-card" id="lf-pinned">
         <div class="audit-card-title">${escapeHTML(d.selector)}</div>
         <div class="font-sample" style="font-size:20px; margin-bottom:8px;">Aa Quick brown fox</div>
-        <div class="sdp-mono" style="font-size:11px; line-height:1.7;">
+        <div class="sdp-mono" style="font-size:12px; line-height:1.7;">
           <div>family: <b>${escapeHTML(d.info.family)}</b> ${sourceBadge(d.info)}</div>
           <div>declared: ${escapeHTML(d.stack)}</div>
           <div>size: ${escapeHTML(d.size)} · weight: ${escapeHTML(d.weight)} · style: ${escapeHTML(d.style)}</div>
@@ -257,7 +257,7 @@ export function setupListFonts() {
     tip = document.createElement("div");
     tip.id = "lf-identify-tip";
     tip.setAttribute("role", "tooltip");
-    tip.style.cssText = "position:fixed; z-index:2147483645; pointer-events:none; display:none; max-width:260px; padding:8px 10px; border-radius:8px; background:rgba(18,18,24,0.96); color:#f7f7fa; font:11px/1.5 ui-monospace, Menlo, monospace; box-shadow:0 8px 24px rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.12);";
+    tip.style.cssText = "position:fixed; z-index:2147483645; pointer-events:none; display:none; max-width:260px; padding:8px 10px; border-radius:8px; background:rgba(18,18,24,0.96); color:#f7f7fa; font:12px/1.5 ui-monospace, Menlo, monospace; box-shadow:0 8px 24px rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.12);";
     state.shadowRoot.appendChild(tip);
     return tip;
   };
@@ -288,7 +288,7 @@ export function setupListFonts() {
         if (!f) return;
         card.querySelector(".font-card-name").style.fontFamily = f.stack;
         card.querySelector(".font-sample").style.fontFamily = f.stack;
-        card.onmouseenter = () => showOutlines(f.els, { color: "#b8a3fc" });
+        card.onmouseenter = () => showOutlines(f.els, { color: "#5eead4" });
         card.onmouseleave = hideOutlines;
       });
       slot.querySelectorAll(".lf-scale-row").forEach((row) => {
@@ -302,7 +302,7 @@ export function setupListFonts() {
           const first = s.els.find((e) => e.isConnected);
           if (!first) return;
           first.scrollIntoView({ block: "center", behavior: "instant" });
-          requestAnimationFrame(() => showOutlines(s.els, { color: "#b8a3fc", numbered: true }));
+          requestAnimationFrame(() => showOutlines(s.els, { color: "#5eead4", numbered: true }));
         };
         row.onclick = go;
         row.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };

@@ -1,33 +1,71 @@
 #!/usr/bin/env node
-// Pagewright end-to-end harness.
+// Inspectr end-to-end harness.
 //
 //   npm run test:e2e                       # build + run everything
 //   E2E_ONLY=css-inspector,popup npm run test:e2e
 //   E2E_OUT=/some/dir npm run test:e2e     # where screenshots + results.json go
+//   E2E_BUILD_DIR=/some/dir npm run test:e2e
+//       build the bundle into <dir>/dist, copy the runtime files next to it
+//       and load the extension from <dir>, so parallel runs never overwrite
+//       each other's dist/ (or the repo's)
+//
+// The extension under test is always such a private copy, built with the E2E
+// flag (an open HUD shadow root that Playwright can drive; see
+// scripts/build.mjs). Without E2E_BUILD_DIR it goes to a fresh temp folder.
+// The repo's dist/ is rebuilt as the shipping (closed shadow root) bundle.
+//
+// Tests: tests/e2e/tests.mjs plus every tests/e2e/tests-*.mjs (each exports
+// TESTS, an array of { name, run(t, env), timeout?, ignoreError?, ignoreLog? }).
 //
 // Loads the unpacked extension into headless Chromium (new headless supports
-// extensions), serves tests/fixtures on a local port, and drives every tool
-// like a user. Exits non-zero when any test fails.
+// extensions), serves tests/fixtures on a free local port, and drives every
+// tool like a user. Exits non-zero when any test fails.
 import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 import { startServer } from "./server.mjs";
 import { TestRecord, attachErrorCapture, waitForHud, ensureDir, sleep } from "./lib.mjs";
-import { TESTS } from "./tests.mjs";
+import { build, buildExtensionDir } from "../../scripts/build.mjs";
 
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const OUT = path.resolve(process.env.E2E_OUT || path.join(os.tmpdir(), "pagewright-e2e"));
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(HERE, "../..");
+const BUILD_DIR = process.env.E2E_BUILD_DIR ? path.resolve(process.env.E2E_BUILD_DIR) : null;
+const BUILD_DIR_ENV = process.env.E2E_BUILD_DIR ? path.resolve(process.env.E2E_BUILD_DIR) : null;
+const OUT = path.resolve(process.env.E2E_OUT || (BUILD_DIR_ENV ? path.join(BUILD_DIR_ENV, "e2e-out") : path.join(os.tmpdir(), "inspectr-e2e")));
 const ONLY = (process.env.E2E_ONLY || "").split(",").map((s) => s.trim()).filter(Boolean);
 const HEADED = process.env.E2E_HEADED === "1"; // never used by CI; opt-in only
 
+// tests.mjs first, then tests-*.mjs in name order. Test names must be unique.
+async function loadTests() {
+  const files = ["tests.mjs", ...fs.readdirSync(HERE).filter((f) => /^tests-[\w-]+\.mjs$/.test(f)).sort()];
+  const all = [];
+  const seen = new Map();
+  for (const f of files) {
+    const mod = await import(pathToFileURL(path.join(HERE, f)).href);
+    if (!Array.isArray(mod.TESTS)) throw new Error(`${f} must export TESTS (an array)`);
+    for (const tc of mod.TESTS) {
+      if (seen.has(tc.name)) throw new Error(`duplicate test name "${tc.name}" in ${f} and ${seen.get(tc.name)}`);
+      seen.set(tc.name, f);
+      all.push({ ...tc, file: f });
+    }
+  }
+  return all;
+}
+
 async function main() {
   ensureDir(OUT);
+  // Build once per run: into the repo's dist/, or into a private copy of the
+  // extension under E2E_BUILD_DIR.
+  if (!BUILD_DIR) await build(); // keep the repo's shipping dist/ current
+  const EXT = await buildExtensionDir(BUILD_DIR || fs.mkdtempSync(path.join(os.tmpdir(), "inspectr-e2e-ext-")), { e2e: true });
+  console.log(`extension: ${EXT}`);
+  const TESTS = await loadTests();
   for (const f of fs.readdirSync(OUT)) if (f.endsWith(".png")) fs.rmSync(path.join(OUT, f));
 
   const srv = await startServer();
-  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "pagewright-e2e-profile-"));
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "inspectr-e2e-profile-"));
   const downloadsDir = path.join(OUT, "downloads");
   ensureDir(downloadsDir);
 
@@ -38,8 +76,8 @@ async function main() {
     acceptDownloads: true,
     downloadsPath: downloadsDir,
     args: [
-      `--disable-extensions-except=${REPO}`,
-      `--load-extension=${REPO}`,
+      `--disable-extensions-except=${EXT}`,
+      `--load-extension=${EXT}`,
       "--no-first-run",
       "--no-default-browser-check",
     ],
@@ -54,7 +92,7 @@ async function main() {
   for (const p of ctx.pages()) await p.close().catch(() => {});
 
   const env = {
-    ctx, sw, extId, origin: srv.origin, outDir: OUT, repo: REPO, fixtures: path.join(REPO, "tests/fixtures"),
+    ctx, sw, extId, origin: srv.origin, outDir: OUT, repo: REPO, extDir: EXT, fixtures: path.join(REPO, "tests/fixtures"),
     url: (p) => `${srv.origin}/${p.replace(/^\//, "")}`,
     async resetStorage() { await sw.evaluate(() => new Promise((r) => chrome.storage.local.clear(r))); },
     async storage(keys = null) { return sw.evaluate((k) => new Promise((r) => chrome.storage.local.get(k, r)), keys); },
@@ -109,6 +147,8 @@ async function main() {
 
   const results = [];
   const selected = TESTS.filter((tc) => !ONLY.length || ONLY.includes(tc.name));
+  const unknown = ONLY.filter((n) => !TESTS.some((tc) => tc.name === n));
+  if (unknown.length) console.warn(`E2E_ONLY names with no test: ${unknown.join(", ")}`);
   for (const tc of selected) {
     const t = new TestRecord(tc.name, OUT);
     await env.resetStorage();

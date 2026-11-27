@@ -1,15 +1,20 @@
 {
-  "name": "pagewright",
+  "name": "inspectr",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
-    "build": "esbuild src/content.js --bundle --outfile=dist/content.js",
-    "watch": "esbuild src/content.js --bundle --outfile=dist/content.js --watch",
-    "package": "npm run build && rm -f pagewright.zip && zip -r -X -q pagewright.zip manifest.json background.js popup.html popup.js styles.css welcome.html welcome.js privacy-policy.html dist/content.js assets -x \"*.DS_Store\" \"*/.*\" && unzip -l pagewright.zip",
-    "test:e2e": "npm run build && node tests/e2e/run.mjs"
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "package": "node scripts/package.mjs",
+    "test:e2e": "node tests/e2e/run.mjs",
+    "store:images": "npm run build && node store/capture.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.0",
     "playwright": "1.63.0"
+  },
+  "dependencies": {
+    "qrcode-generator": "^2.0.4"
   }
 }

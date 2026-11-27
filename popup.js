@@ -3,9 +3,88 @@ const HUD_HOST_ID = "super-webdev-hud-host";
 
 document.addEventListener("DOMContentLoaded", () => {
   const statusAlert = document.getElementById("status-alert");
-  const buttons = document.querySelectorAll(".feature-button");
+  const toolsEl = document.getElementById("content-tools");
+  const searchInput = document.getElementById("tool-search");
+  const Catalog = window.InspectrCatalog;
   let activeTab = null;
   let statusTimer = null;
+  let toolsDisabled = false;
+  let activeToolId = null;
+  let layout = Catalog.defaultLayout();
+
+  const toolButtons = () => Array.from(toolsEl.querySelectorAll(".feature-button"));
+
+  // Tool grid: Favorites, then a section per category, in the same order as
+  // the sidebar (both come from the catalog and the saved "toolLayout").
+  // With a search query, one flat list of matches (hidden tools included).
+  function buttonFor(tool) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.id = tool.id;
+    b.className = "feature-button";
+    b.title = tool.description || tool.name;
+    const icon = document.createElement("span");
+    icon.className = "icon";
+    icon.innerHTML = tool.icon; // static SVG from our own catalog
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = tool.name;
+    b.append(icon, name);
+    b.disabled = toolsDisabled;
+    b.classList.toggle("active-tool", tool.id === activeToolId);
+    return b;
+  }
+
+  function section(title, tools) {
+    const sec = document.createElement("div");
+    sec.className = "category-section";
+    const h = document.createElement("h2");
+    h.className = "category-title";
+    h.textContent = title;
+    const grid = document.createElement("div");
+    grid.className = "features-grid";
+    tools.forEach((t) => grid.appendChild(buttonFor(t)));
+    sec.append(h, grid);
+    return sec;
+  }
+
+  function renderTools() {
+    const q = searchInput ? searchInput.value.trim() : "";
+    toolsEl.textContent = "";
+    if (q) {
+      const hits = Catalog.searchTools(q, Catalog.LISTED_TOOLS);
+      if (!hits.length) {
+        const empty = document.createElement("div");
+        empty.className = "tool-empty";
+        empty.textContent = "No tools match your search.";
+        toolsEl.appendChild(empty);
+        return;
+      }
+      toolsEl.appendChild(section(`${hits.length} result${hits.length === 1 ? "" : "s"}`, hits));
+      return;
+    }
+    const view = Catalog.computeLayout(layout);
+    const meta = (id) => Catalog.getToolMeta(id);
+    if (view.favorites.length) toolsEl.appendChild(section("Favorites", view.favorites.map(meta)));
+    view.groups.forEach((g) => toolsEl.appendChild(section(g.category, g.ids.map(meta))));
+  }
+
+  chrome.storage.local.get([Catalog.LAYOUT_KEY], (res) => {
+    layout = Catalog.normalizeLayout(res && res[Catalog.LAYOUT_KEY]);
+    renderTools();
+  });
+  renderTools();
+
+  if (searchInput) {
+    searchInput.addEventListener("input", renderTools);
+    // Enter runs the first match.
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      const first = toolsEl.querySelector(".feature-button:not([disabled])");
+      if (first) { e.preventDefault(); first.click(); }
+    });
+    searchInput.focus();
+  }
 
   // Version and shortcut come from the manifest / browser, never hard-coded.
   const versionEl = document.getElementById("ext-version");
@@ -54,12 +133,12 @@ document.addEventListener("DOMContentLoaded", () => {
   // http(s)/file page, so a missing URL means a browser-internal page.
   function restrictionFor(tab) {
     const url = tab && tab.url;
-    if (!url) return "Pagewright can't run on browser pages. Open a website to use the tools.";
+    if (!url) return "Inspectr can't run on browser pages. Open a website to use the tools.";
     if (/^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore)/i.test(url)) {
       return "Chrome doesn't let extensions run on the Web Store. Open another website to use the tools.";
     }
     if (/^file:/i.test(url)) return null;
-    if (!/^https?:/i.test(url)) return "Pagewright can't run on this kind of page. Open a website to use the tools.";
+    if (!/^https?:/i.test(url)) return "Inspectr can't run on this kind of page. Open a website to use the tools.";
     return null;
   }
 
@@ -92,7 +171,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (/^file:/i.test(tab.url || "")) {
       const allowed = await new Promise((r) => chrome.extension.isAllowedFileSchemeAccess(r));
       if (!allowed) {
-        showStatus("To use Pagewright on local files, turn on \"Allow access to file URLs\" in the extension's details page.", "info", true);
+        showStatus("To use Inspectr on local files, turn on \"Allow access to file URLs\" in the extension's details page.", "info", true);
         return first;
       }
     }
@@ -100,12 +179,12 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const injected = await injectContentScript(tab.id);
       if (!injected) {
-        showStatus("Pagewright was updated. Reload this page to use the tools.", "info", true);
+        showStatus("Inspectr was updated. Reload this page to use the tools.", "info", true);
         return first;
       }
       return await sendToTab(tab.id, message);
     } catch (e) {
-      showStatus("Pagewright can't access this page. Reload it and try again.", "error", true);
+      showStatus("Inspectr can't access this page. Reload it and try again.", "error", true);
       return first;
     }
   }
@@ -116,11 +195,12 @@ document.addEventListener("DOMContentLoaded", () => {
   function setSidebarShown(shown) {
     sidebarShown = shown;
     if (openSidebarLabel) openSidebarLabel.textContent = shown ? "Hide sidebar" : "Open sidebar";
-    if (openSidebarBtn) openSidebarBtn.title = shown ? "Hide the Pagewright sidebar on this page" : "Show the Pagewright sidebar on this page";
+    if (openSidebarBtn) openSidebarBtn.title = shown ? "Hide the Inspectr sidebar on this page" : "Show the Inspectr sidebar on this page";
   }
 
   function markActive(toolId) {
-    buttons.forEach((b) => b.classList.toggle("active-tool", b.id === toolId));
+    activeToolId = toolId;
+    toolButtons().forEach((b) => b.classList.toggle("active-tool", b.id === toolId));
   }
 
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -128,7 +208,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const restriction = restrictionFor(activeTab);
     if (restriction) {
       showStatus(restriction, "info", true);
-      buttons.forEach((b) => (b.disabled = true));
+      toolsDisabled = true;
+      toolButtons().forEach((b) => (b.disabled = true));
       if (openSidebarBtn) openSidebarBtn.disabled = true;
       return;
     }
@@ -154,14 +235,14 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  buttons.forEach((button) => {
-    button.addEventListener("click", async () => {
-      if (!activeTab || restrictionFor(activeTab)) return;
-      const { ok, response } = await sendWithFallback(activeTab, { action: "toggleTool", tool: button.id });
-      if (!ok || !response || !response.status) return;
-      markActive(response.isActive ? button.id : null);
-      // Close the popup so the user can interact with the tool on the page.
-      window.close();
-    });
+  toolsEl.addEventListener("click", async (e) => {
+    const button = e.target.closest(".feature-button");
+    if (!button || button.disabled) return;
+    if (!activeTab || restrictionFor(activeTab)) return;
+    const { ok, response } = await sendWithFallback(activeTab, { action: "toggleTool", tool: button.id });
+    if (!ok || !response || !response.status) return;
+    markActive(response.isActive ? button.id : null);
+    // Close the popup so the user can interact with the tool on the page.
+    window.close();
   });
 });

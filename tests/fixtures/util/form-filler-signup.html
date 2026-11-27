@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Form Filler fixture - sign up</title>
+  <style>
+    body { font: 14px system-ui, sans-serif; margin: 24px; max-width: 640px; }
+    label { display: block; margin: 6px 0; }
+    fieldset { margin: 12px 0; }
+  </style>
+</head>
+<body>
+  <h1>Create your account</h1>
+  <form id="signup" aria-label="Sign up">
+    <label>First name <input id="first" name="first" autocomplete="given-name"></label>
+    <label>Last name <input id="last" name="last_name"></label>
+    <label>Email <input id="email" name="email" type="email"></label>
+    <label>Phone <input id="phone" name="phone" type="tel"></label>
+    <label>Password <input id="password" name="password" type="password"></label>
+    <label>Confirm password <input id="password2" name="password_confirm" type="password"></label>
+    <label>Date of birth <input id="dob" name="dob" type="date" min="1950-01-01" max="2005-12-31"></label>
+    <label>Age <input id="age" name="age" type="number" min="18" max="99"></label>
+    <label>Website <input id="website" name="website" type="url"></label>
+    <label>ZIP <input id="zip" name="zip" maxlength="5"></label>
+    <label>Country
+      <select id="country" name="country">
+        <option value="">Select a country…</option>
+        <option value="US">United States</option>
+        <option value="CA">Canada</option>
+        <option value="DE">Germany</option>
+        <option value="XX" disabled>Unavailable</option>
+      </select>
+    </label>
+    <fieldset>
+      <legend>Plan</legend>
+      <label><input type="radio" name="plan" value="basic"> Basic</label>
+      <label><input type="radio" name="plan" value="pro"> Pro</label>
+      <label><input type="radio" name="plan" value="team"> Team</label>
+    </fieldset>
+    <label><input id="news" type="checkbox" name="newsletter"> Send me news</label>
+    <label><input id="terms" type="checkbox" name="terms" required> I accept the terms</label>
+    <label>Short bio <textarea id="bio" name="bio" maxlength="40"></textarea></label>
+    <label>Favourite colour <input id="color" name="color" type="color"></label>
+    <label>Read-only <input id="ro" name="ro" value="keep" readonly></label>
+    <label>Disabled <input id="dis" name="dis" disabled></label>
+    <input id="hid" type="hidden" name="hid" value="h">
+    <button id="go" type="submit">Create account</button>
+  </form>
+
+  <form id="search-form" role="search">
+    <label>Search <input id="q" name="q" type="search"></label>
+  </form>
+
+  <label>Company (outside any form) <input id="loose" name="company"></label>
+
+  <script>
+    window.__fixture = { input: 0, change: 0, submitted: 0 };
+    document.addEventListener("input", () => { window.__fixture.input++; }, true);
+    document.addEventListener("change", () => { window.__fixture.change++; }, true);
+    document.getElementById("signup").addEventListener("submit", (e) => { e.preventDefault(); window.__fixture.submitted++; });
+  </script>
+</body>
+</html>

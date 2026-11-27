@@ -69,13 +69,13 @@ export   function showHighlight(rect, labelText, customColor = null) {
       if (/^#[0-9a-fA-F]{6}$/.test(customColor)) {
         state.highlightOverlay.style.backgroundColor = `${customColor}1a`;
       } else {
-        state.highlightOverlay.style.backgroundColor = "rgba(184, 163, 252, 0.08)";
+        state.highlightOverlay.style.backgroundColor = "rgba(94, 234, 212, 0.08)";
       }
       state.highlightLabel.style.backgroundColor = customColor;
     } else {
       // If CSS Inspector is active, use a nice neon green, otherwise purple
       const defaultBorder = state.activeTool === "css-inspector" ? "#4ade80" : "var(--accent-purple)";
-      const defaultBg = state.activeTool === "css-inspector" ? "rgba(74, 222, 128, 0.05)" : "rgba(184, 163, 252, 0.08)";
+      const defaultBg = state.activeTool === "css-inspector" ? "rgba(74, 222, 128, 0.05)" : "rgba(94, 234, 212, 0.08)";
       state.highlightOverlay.style.borderColor = defaultBorder;
       state.highlightOverlay.style.backgroundColor = defaultBg;
       state.highlightLabel.style.backgroundColor = "var(--accent-purple)";

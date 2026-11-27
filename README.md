@@ -1,11 +1,11 @@
-# ⚡ Pagewright — Web Developer Toolkit
+# Inspectr — Web Developer Toolkit
 
 [![Manifest Version](https://img.shields.io/badge/manifest-v3-blue.svg?style=flat-square)](#)
 [![Bundler](https://img.shields.io/badge/bundler-esbuild-yellow.svg?style=flat-square)](#)
 [![License](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-chrome%20110%2B-orange.svg?style=flat-square)](#)
 
-Pagewright is a free Chrome extension that puts 18 design and front-end tools in a sidebar on the page you're working on. Inspect and edit CSS, pick colors, measure, export elements, grab images and run quick page diagnostics without opening DevTools. The sidebar lives in a Shadow DOM, so it doesn't pick up or change the page's styles.
+Inspectr is a free Chrome extension that puts 52 design and front-end tools in a sidebar on the page you're working on. Inspect and edit CSS, pick colors, measure, export elements, grab images and run quick page diagnostics without opening DevTools. The sidebar lives in a closed Shadow DOM, so it doesn't pick up or change the page's styles, and the page's own scripts can't read or click it.
 
 The sidebar stays hidden until you ask for it, so it never covers the sites you browse. Open it from the toolbar popup (**Open sidebar**, or pick a tool), with `Ctrl`+`Shift`+`E` (`Command`+`Shift`+`E` on macOS), or jump straight to a tool with the command palette (`Alt`+`Shift`+`K`). To have it appear on every page instead, turn on **Show the sidebar on every page** (Auto-show) under **Settings > Appearance**.
 
@@ -41,6 +41,13 @@ Everything runs locally. There's no account, no server and no tracking; see [PRI
 * **SEO Meta**: title, meta description, canonical URL, a search-result preview and the heading outline.
 * **A11y Audit** (accessibility check): color contrast (WCAG AA), images without alt text, buttons and links without an accessible name, form fields without labels, heading order, duplicate ids, page language and zoom.
 
+### 🧰 Developer, SEO, content and utilities
+* **Developer**: API Tester, Cookie Editor, Storage Inspector, Layout Tools, Code Injection, JSON Formatter, Page Toggles.
+* **Design**: Dark Mode, Pattern Background, Design Prompt, Google Fonts, Grid Overlay, Vision Simulator.
+* **SEO & performance**: Social Preview, Broken Link Checker, Redirect Path, Page Speed, Email Finder.
+* **Data & content**: Table Capture, Web Scraper, Page to Markdown, Reader Mode, Save as PDF, Picture-in-Picture.
+* **Utilities**: QR Code, Encoder / Decoder, Regex Tester, Form Filler, UTM Builder, Todo Tasks, Sticky Notes, Tab Manager, Open Multiple URLs, Clear Browsing Data.
+
 Plus a **command palette** to open any tool by name, a **settings** panel, and a sidebar you can dock left or right.
 
 ---
@@ -65,9 +72,11 @@ The first three are browser commands; change them at `chrome://extensions/shortc
 | :--- | :--- |
 | Content script and host access on all sites | The sidebar runs on whatever site you're working on; the screenshot tool captures the visible tab from a click inside the sidebar. |
 | `scripting` | Adds the toolkit to tabs that were open before installation, so they don't need a reload. |
-| `storage` | Keeps preferences (sidebar on/off, auto-show, collapsed state, dock side, tool settings) and your recent picked colors on your device. |
-| `downloads` | Saves extracted images and screenshots into `Downloads/Pagewright/`. |
-| `declarativeNetRequestWithHostAccess` | Lets the Responsive Viewer preview sites that refuse framing. While the viewer is open, one session rule removes `X-Frame-Options` and `Content-Security-Policy` from sub-frame responses of the current page's origin, in that tab only. The rule is removed when the viewer closes, the tab navigates or the tab closes. |
+| `storage` | Keeps preferences (sidebar on/off, auto-show, collapsed state, dock side, sidebar layout, tool settings and each tool's last options), your recent picked colors, and what you create with the tools (notes, tasks, snippets, form profiles, scraper recipes, API Tester history, saved tab sessions) on your device. See PRIVACY.md for the full list of keys. |
+| `downloads` | Saves extracted images and screenshots into `Downloads/Inspectr/`. |
+| `declarativeNetRequestWithHostAccess` | Lets the Responsive Viewer preview sites that refuse framing. While the viewer is open, one session rule removes `X-Frame-Options` and `Content-Security-Policy` from sub-frame responses of the current page's origin, in that tab only. The rule is removed when the viewer closes, the tab navigates or the tab closes. Redirect Path also adds short-lived rules, limited to the extension's own trace requests, to read each redirect hop; they are removed when the trace ends. |
+
+Four more permissions are optional and never granted at install: `cookies` (Cookie Editor), `tabs` (Tab Manager), `browsingData` (Clear Browsing Data) and `userScripts` (Code Injection). Each is requested only when you open that tool, from an Inspectr page that explains it; see [PRIVACY.md](PRIVACY.md).
 
 The service worker only accepts messages from the extension's own content scripts in a tab, only downloads `http(s)`, `blob:` and `data:image/` URLs with image or text file types, and captures only the requesting tab's window when that tab is active.
 
@@ -111,7 +120,7 @@ npm install
 npm run build      # bundle src/ into dist/content.js
 npm run watch      # rebuild on change
 npm run test:e2e   # headless Chromium end-to-end tests
-npm run package    # build and write pagewright.zip for the Web Store, then list its contents
+npm run package    # build and write inspectr.zip for the Web Store, then list its contents
 ```
 
 Load it in Chrome:

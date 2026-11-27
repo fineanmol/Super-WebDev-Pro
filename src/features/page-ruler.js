@@ -12,7 +12,7 @@ import { fmtPx, isTypingTarget, formatElementSelector, copyText } from '../utils
 // a free measurement box, so a quick drag always measures.
 
 const COLORS = {
-  cross: "rgba(184, 163, 252, 0.4)",
+  cross: "rgba(94, 234, 212, 0.4)",
   box: "rgba(110, 231, 168, 0.85)",
   boxFill: "rgba(110, 231, 168, 0.08)",
   el: "rgba(96, 165, 250, 0.95)",
@@ -342,7 +342,7 @@ export function setupPageRuler() {
         if (!text || mode === "free") text = t;
       }
       if (!drag && mode === "free" && !pinned) {
-        label(`X: ${fmtPx(lastX)} Y: ${fmtPx(lastY)}`, lastX + 62, lastY - 15, "rgba(0,0,0,0.75)", "#f7f7fa", "rgba(184, 163, 252, 0.5)");
+        label(`X: ${fmtPx(lastX)} Y: ${fmtPx(lastY)}`, lastX + 62, lastY - 15, "rgba(0,0,0,0.75)", "#f7f7fa", "rgba(94, 234, 212, 0.5)");
       }
     }
     if (text) {

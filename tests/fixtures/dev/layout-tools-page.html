@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Layout fixture</title>
+  <style>
+    body { font: 16px/1.4 system-ui, sans-serif; margin: 0; padding: 40px 120px 40px 40px; background: #f8fafc; color: #0f172a; }
+    .toolbar { display: flex; flex-direction: row; gap: 24px; justify-content: space-between; align-items: center; padding: 12px; background: #e2e8f0; margin-bottom: 40px; }
+    .toolbar > div { width: 80px; height: 40px; background: #94a3b8; }
+    .stack { display: flex; flex-direction: column; gap: 10px; width: 200px; margin-bottom: 40px; }
+    .stack > div { height: 30px; background: #cbd5e1; }
+    .layout { display: grid; grid-template-columns: 150px 1fr 100px; grid-template-rows: 60px 120px; gap: 16px 20px;
+      grid-template-areas: "header header header" "nav main aside"; width: 600px; margin: 30px 0 40px 30px; }
+    .layout > * { background: #bfdbfe; }
+    .layout header { grid-area: header; } .layout nav { grid-area: nav; } .layout main { grid-area: main; } .layout aside { grid-area: aside; }
+    #boxed { margin: 20px 30px 10px 15px; padding: 12px 16px; border: 5px solid #334155; width: 200px; height: 50px; background: #fef3c7; box-sizing: content-box; }
+  </style>
+</head>
+<body>
+  <div class="toolbar" id="toolbar"><div></div><div></div><div></div></div>
+  <div class="stack" id="stack"><div></div><div></div></div>
+  <div class="layout" id="grid-layout"><header>H</header><nav>N</nav><main>M</main><aside>A</aside></div>
+  <div id="boxed">Box model</div>
+  <div style="height: 600px"></div>
+</body>
+</html>

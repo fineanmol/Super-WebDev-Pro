@@ -12,16 +12,16 @@ export   function setupPageOutliner() {
           <div style="font-size: 13px; font-weight: 600; margin-bottom: 6px; display:flex; align-items:center; gap:6px;">
             <span>🔲</span> Layout Outlines Active
           </div>
-          <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; margin: 0 0 12px 0;">
+          <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.4; margin: 0 0 12px 0;">
             Webpage DOM nodes are marked with dashed outline boundaries to analyze padding/margins layouts alignment.
           </p>
           <div style="display:flex; flex-direction:column; gap:6px;">
-            <span style="font-size: 11px; color: var(--text-secondary);">Outline Border Color:</span>
-            <select id="outliner-color-select" class="css-editor-textarea" style="height:32px; font-size:11px; font-family:inherit; padding: 4px;">
-              <option value="rgba(184, 163, 252, 0.65)">Purple Accent (Default)</option>
+            <span style="font-size: 12px; color: var(--text-secondary);">Outline Border Color:</span>
+            <select id="outliner-color-select" class="css-editor-textarea" style="height:32px; font-size:12px; font-family:inherit; padding: 4px;">
+              <option value="rgba(94, 234, 212, 0.65)">Teal Accent (Default)</option>
               <option value="rgba(110, 231, 168, 0.65)">Emerald Green</option>
               <option value="rgba(244, 114, 182, 0.65)">Rose Pink</option>
-              <option value="rgba(99, 102, 241, 0.65)">Indigo Accent</option>
+              <option value="rgba(14, 165, 233, 0.65)">Sky Blue</option>
               <option value="random">Randomized Color Swatches</option>
             </select>
           </div>

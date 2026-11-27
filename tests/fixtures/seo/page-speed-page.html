@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Speed fixture</title>
+<link rel="stylesheet" href="/site.css">
+<style>
+  body { font: 16px system-ui; margin: 0; padding: 24px; }
+  #hero { width: 900px; height: 360px; background: linear-gradient(135deg,#0ea5e9,#5eead4); color:#062a26; font-size: 40px; display:flex; align-items:center; justify-content:center; }
+  #promo { height: 120px; background: #fde68a; }
+  #slow-btn { margin-top: 20px; font-size: 16px; padding: 10px 16px; }
+</style></head>
+<body>
+  <div id="slot"></div>
+  <div id="hero">Big hero headline for LCP</div>
+  <p id="body-text">Paragraph that gets pushed down when the promo banner appears late.</p>
+  <button id="slow-btn" type="button">Slow button</button>
+  <script>
+    // A long task during load.
+    const t0 = performance.now(); while (performance.now() - t0 < 120) {}
+    // A late banner shifts everything below it.
+    setTimeout(() => {
+      const d = document.createElement("div");
+      d.id = "promo"; d.textContent = "Late promo banner";
+      document.getElementById("slot").appendChild(d);
+    }, 400);
+    // A slow interaction for INP.
+    document.getElementById("slow-btn").addEventListener("click", () => {
+      const s = performance.now(); while (performance.now() - s < 150) {}
+      document.getElementById("slow-btn").textContent = "Clicked";
+    });
+  </script>
+</body>
+</html>

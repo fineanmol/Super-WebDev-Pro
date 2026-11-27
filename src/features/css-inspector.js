@@ -252,9 +252,9 @@ export   function renderCSSDetailsInDrawer() {
         <div class="inspector-meta-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
           <div style="display:flex; align-items:center; gap:8px;">
             <div class="inspector-meta-tag" style="color:var(--accent-purple); font-weight:600; font-family:monospace; font-size:12px;">${escapeHTML(tagName)}</div>
-            <div style="color:var(--accent-yellow); font-family:monospace; font-size:11px;">${escapeHTML(idAttr)}</div>
+            <div style="color:var(--accent-yellow); font-family:monospace; font-size:12px;">${escapeHTML(idAttr)}</div>
           </div>
-          <div class="inspector-meta-right" style="display:flex; align-items:center; gap:10px; color:var(--text-secondary); font-size:11px; font-family:monospace;">
+          <div class="inspector-meta-right" style="display:flex; align-items:center; gap:10px; color:var(--text-secondary); font-size:12px; font-family:monospace;">
             <span>${width} × ${height}</span>
             <button class="inspector-meta-btn" id="inspector-copy-sel-btn" title="Copy selector" aria-label="Copy selector" style="background:none; border:none; color:inherit; cursor:pointer;">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
@@ -266,7 +266,7 @@ export   function renderCSSDetailsInDrawer() {
         </div>
         
         <!-- Selector input bar -->
-        <input type="text" class="inspector-selector-bar" value="${escapeHTML(uniqueSelector(el) || (classesAttr ? tagName + classesAttr : tagName))}" title="Unique CSS selector for this element" readonly aria-label="Element selector" style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:6px 12px; font-family:monospace; font-size:11px; color:#fff; width:100%; margin-bottom:16px;" />
+        <input type="text" class="inspector-selector-bar" value="${escapeHTML(uniqueSelector(el) || (classesAttr ? tagName + classesAttr : tagName))}" title="Unique CSS selector for this element" readonly aria-label="Element selector" style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:6px 12px; font-family:monospace; font-size:12px; color:#fff; width:100%; margin-bottom:16px;" />
 
         <!-- 9 Tabs filter -->
         <div class="inspector-filter-tabs" style="display:flex; gap:6px; margin-bottom:16px; border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:12px;">
@@ -376,11 +376,11 @@ export   function renderCSSDetailsInDrawer() {
       addRow.style.marginTop = "6px";
       addRow.innerHTML = `
         <div class="inspector-prop-left" style="flex:1;">
-          <input type="text" placeholder="property-name" class="prop-add-name-input" style="background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.1); border-radius:4px; padding:4px 6px; font-family:monospace; font-size:10px; color:#fff; width:100%; outline:none;" />
+          <input type="text" placeholder="property-name" class="prop-add-name-input" style="background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.1); border-radius:4px; padding:4px 6px; font-family:monospace; font-size:12px; color:#fff; width:100%; outline:none;" />
         </div>
         <div class="inspector-prop-right" style="flex:1.2; justify-content:space-between; gap:6px;">
-          <input type="text" placeholder="value" class="prop-add-val-input" style="background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.1); border-radius:4px; padding:4px 6px; font-family:monospace; font-size:10px; color:#fff; width:65px; outline:none;" />
-          <button class="hud-btn primary" style="padding:4px 8px; font-size:9px; border-radius:4px; height:22px;">Add</button>
+          <input type="text" placeholder="value" class="prop-add-val-input" style="background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.1); border-radius:4px; padding:4px 6px; font-family:monospace; font-size:12px; color:#fff; width:65px; outline:none;" />
+          <button class="hud-btn primary" style="padding:4px 8px; font-size:12px; border-radius:4px; height:22px;">Add</button>
         </div>
       `;
       

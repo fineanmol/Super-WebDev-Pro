@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Shop - Web Scraper fixture</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; margin: 24px; color: #1f2933; max-width: 820px; }
+    .products { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .product { border: 1px solid #cbd2d9; border-radius: 10px; padding: 10px; }
+    .product img { width: 100%; height: 60px; object-fit: cover; background: #e4e7eb; }
+    .product h3 { margin: 6px 0; font-size: 16px; }
+    .price { font-weight: 700; color: #0b7285; }
+    .sidebar li { color: #52606d; }
+  </style>
+</head>
+<body>
+  <h1>Shop</h1>
+  <ul class="sidebar"><li>Shipping</li><li>Returns</li></ul>
+  <div class="products" id="products">
+    <article class="product card" data-sku="A1"><a href="/p/alpha"><img src="/img/photo-1x.svg" alt="Alpha"></a><h3 class="product-title"><a href="/p/alpha">Alpha &amp; Co "deluxe"</a></h3><span class="price">$10.00</span><span class="rating">4.5</span></article>
+    <article class="product card active" data-sku="B2"><a href="/p/beta"><img src="/img/photo-1x.svg" alt="Beta"></a><h3 class="product-title"><a href="/p/beta">Beta</a></h3><span class="price">$12.50</span><span class="rating">4.1</span></article>
+    <article class="product card" data-sku="C3"><a href="/p/gamma"><img src="/img/photo-1x.svg" alt="Gamma"></a><h3 class="product-title"><a href="/p/gamma">&lt;b onmouseover=alert(1)&gt;Gamma</a></h3><span class="price">$7.25</span><span class="rating">3.9</span></article>
+    <article class="product card" data-sku="D4"><a href="/p/delta"><img src="/img/photo-1x.svg" alt="Delta"></a><h3 class="product-title"><a href="/p/delta">Delta</a></h3><span class="price">$99.00</span><span class="rating">5.0</span></article>
+    <article class="product card" data-sku="E5"><a href="/p/eps"><img src="/img/photo-1x.svg" alt="Epsilon"></a><h3 class="product-title"><a href="/p/eps">Epsilon</a></h3><span class="price">$1.00</span><span class="rating">2.2</span></article>
+  </div>
+  <script>window.__fixture = { clicks: 0 }; document.addEventListener("click", () => window.__fixture.clicks++);</script>
+</body>
+</html>

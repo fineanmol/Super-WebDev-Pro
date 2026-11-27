@@ -23,7 +23,7 @@ export   function setupSeoMeta() {
     const headings = Array.from(document.querySelectorAll("h1, h2, h3, h4, h5, h6"));
     const h1Count = headings.filter(h => h.tagName.toLowerCase() === "h1").length;
 
-    let hOutlineHTML = `<div style="max-height: 200px; overflow-y:auto; padding:6px; background:rgba(0,0,0,0.2); border-radius:6px; font-family:monospace; font-size:11px;">`;
+    let hOutlineHTML = `<div style="max-height: 200px; overflow-y:auto; padding:6px; background:rgba(0,0,0,0.2); border-radius:6px; font-family:monospace; font-size:12px;">`;
     headings.forEach(h => {
       const pad = (parseInt(h.tagName.charAt(1)) - 1) * 8;
       const headingText = escapeHTML(h.innerText.trim() || "(empty)");
@@ -59,7 +59,7 @@ export   function setupSeoMeta() {
         <div class="audit-card-desc" style="margin-top:4px;">
           ${missingCore.length ? `Missing: ${missingCore.map(escapeHTML).join(", ")}. Shared links will show a generic preview.` : "Core social preview tags are present."}
         </div>
-        ${socialFound.length ? `<div style="margin-top:8px; font-family:monospace; font-size:10px; display:flex; flex-direction:column; gap:4px; word-break:break-all;">
+        ${socialFound.length ? `<div style="margin-top:8px; font-family:monospace; font-size:12px; display:flex; flex-direction:column; gap:4px; word-break:break-all;">
           ${socialFound.map(([n, v]) => `<div><span style="color:var(--accent-purple);">${escapeHTML(n)}</span>: ${escapeHTML(v)}</div>`).join("")}
         </div>` : ""}
       </div>
@@ -82,7 +82,7 @@ export   function setupSeoMeta() {
     const htmlLang = document.documentElement.getAttribute("lang") || "";
 
     const seoHTML = `
-      <div style="font-size:11px; color:var(--text-secondary); margin-bottom:14px;">Webpage SEO diagnostics audit:</div>
+      <div style="font-size:12px; color:var(--text-secondary); margin-bottom:14px;">Webpage SEO diagnostics audit:</div>
       
       <!-- Title Card -->
       <div class="audit-card ${hasTitle && rawTitle.length <= 60 ? 'audit-success' : 'audit-warning'}">
@@ -98,7 +98,7 @@ export   function setupSeoMeta() {
 
       <!-- Link visual mock preview -->
       <div style="margin-bottom:16px;">
-        <span style="font-size:11px; color:var(--text-secondary);">Google Search Preview:</span>
+        <span style="font-size:12px; color:var(--text-secondary);">Google Search Preview:</span>
         <div class="seo-preview-box">
           <div class="seo-preview-url">${canonical}</div>
           <h3 class="seo-preview-title">${title}</h3>

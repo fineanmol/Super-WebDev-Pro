@@ -12,7 +12,7 @@ export   function setupDeleteElement() {
       const logsHTML = state.undoStacks.deletedElements.map((del, i) => `
         <div class="drawer-history-item">
           <span class="drawer-history-name">&lt;${del.element.tagName.toLowerCase()}&gt; hidden</span>
-          <button class="hud-btn del-single-restore" data-idx="${i}" style="padding:2px 6px; font-size:9px;">Restore</button>
+          <button class="hud-btn del-single-restore" data-idx="${i}" style="padding:2px 6px; font-size:12px;">Restore</button>
         </div>
       `).join("");
 
@@ -21,14 +21,14 @@ export   function setupDeleteElement() {
           <div style="font-size: 13px; font-weight: 600; margin-bottom: 6px; display:flex; align-items:center; gap:6px;">
             <span>🗑️</span> Element Eraser Active
           </div>
-          <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; margin: 0;">
+          <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.4; margin: 0;">
             Click on any webpage element to hide it (<code>display: none</code>). Ctrl+Z / ⌘Z restores the last one; Esc exits.
           </p>
         </div>
         <div style="margin-top:16px;">
-          <span style="font-size: 11px; color: var(--text-secondary); display: block; margin-bottom: 8px;">Hidden components (${state.undoStacks.deletedElements.length}):</span>
+          <span style="font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 8px;">Hidden components (${state.undoStacks.deletedElements.length}):</span>
           <div class="custom-scroll" style="display:flex; flex-direction:column; gap:6px; max-height:180px; overflow-y:auto;">
-            ${logsHTML || `<div style="font-size:10px; color:var(--text-secondary); text-align:center; padding:10px;">No elements hidden.</div>`}
+            ${logsHTML || `<div style="font-size:12px; color:var(--text-secondary); text-align:center; padding:10px;">No elements hidden.</div>`}
           </div>
         </div>
       `;

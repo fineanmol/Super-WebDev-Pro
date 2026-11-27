@@ -44,7 +44,7 @@ export   function setupFontsChanger() {
     const contentHTML = `
       <div class="audit-card">
         <div style="font-size: 13px; font-weight: 600; margin-bottom: 6px;">🔤 Font Family Changer</div>
-        <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; margin: 0 0 10px 0;">
+        <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.4; margin: 0 0 10px 0;">
           Select a typography style below to apply it to the page body in real-time. Fonts load from Google Fonts; the page's own font comes back when you close this tool.
         </p>
       </div>

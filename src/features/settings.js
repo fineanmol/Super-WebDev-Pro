@@ -5,7 +5,10 @@ import { ensureHUD } from '../ui/hud.js';
 import { showToast } from '../ui/toast.js';
 import { showHighlight, hideHighlight, updateInspectorTooltip, isHUDElement } from '../ui/highlight.js';
 import { deactivateCurrentTool, trackListener } from '../core/tool-manager.js';
-import { formatElementSelector, getFirstFontFamily, hexToRgb, rgbToHsl, extractColor } from '../utils.js';
+import { formatElementSelector, getFirstFontFamily, hexToRgb, rgbToHsl, extractColor, escapeHTML } from '../utils.js';
+import { TOOL_REGISTRY } from '../core/tool-registry.js';
+import { computeLayout, togglePin, setHidden, moveTool, setExpanded, CATEGORIES } from '../core/tool-catalog.js';
+import { getLayout, loadLayout, updateLayout, resetLayout, onLayoutChange } from '../core/tool-layout.js';
 
 const defaultSettings = DEFAULT_SETTINGS;
 
@@ -13,29 +16,37 @@ const defaultSettings = DEFAULT_SETTINGS;
 // SVG markup and whitespace and is unreliable to match on).
 const contentPanes = {
   "about": `
-    <h2 style="font-size: 20px; font-weight: 600; margin: 0 0 8px 0; color: #fff;">About Pagewright</h2>
-    <p style="font-size: 13px; color: var(--text-secondary); margin: 0 0 20px 0;">A toolkit for inspecting, editing and capturing any web page, right where you browse. Version <span data-about-version>-</span>.</p>
+    <h2 style="font-size: 20px; font-weight: 600; margin: 0 0 8px 0; color: #fff;">About Inspectr</h2>
+    <p style="font-size: 13px; color: var(--text-secondary); margin: 0 0 20px 0;">52 tools for inspecting, editing, measuring and capturing any web page, right where you browse. Pin favourites, hide what you don't use and reorder the sidebar under the Sidebar tab. Version <span data-about-version>-</span>.</p>
     <div style="display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:10px; margin-bottom:16px;">
       <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px;">
         <div style="font-size: 12px; font-weight: 600; color: #fff; margin-bottom: 4px;">Inspect &amp; edit</div>
-        <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.5;">CSS Inspector, Text Editor, Export Element, Image Swap, Move and Delete Element.</div>
+        <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.5;">CSS Inspector, Text Editor, Export Element, Image Swap, Move and Delete Element, Layout Tools, Page Toggles.</div>
       </div>
       <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px;">
-        <div style="font-size: 12px; font-weight: 600; color: #fff; margin-bottom: 4px;">Colors &amp; fonts</div>
-        <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.5;">Eyedropper, page color palette with contrast checks, font list and font changer.</div>
+        <div style="font-size: 12px; font-weight: 600; color: #fff; margin-bottom: 4px;">Colors, fonts &amp; design</div>
+        <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.5;">Eyedropper, color palette with contrast checks, font list, Font Changer, Google Fonts, Dark Mode, Grid Overlay, Pattern Background, Vision Simulator, Design Prompt.</div>
       </div>
       <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px;">
         <div style="font-size: 12px; font-weight: 600; color: #fff; margin-bottom: 4px;">Layout &amp; capture</div>
-        <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.5;">Page Ruler, Page Outliner, Responsive Viewer, image extractor, and visible-area, full-page, element and region screenshots.</div>
+        <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.5;">Page Ruler, Page Outliner, Responsive Viewer, Extract Images, visible-area, full-page, element and region screenshots, Save as PDF, Picture in Picture, Reader Mode.</div>
       </div>
       <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px;">
-        <div style="font-size: 12px; font-weight: 600; color: #fff; margin-bottom: 4px;">Diagnostics</div>
-        <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.5;">Tech Stack detection with versions, SEO meta overview and an accessibility audit.</div>
+        <div style="font-size: 12px; font-weight: 600; color: #fff; margin-bottom: 4px;">Developer</div>
+        <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.5;">API Tester, Cookie Editor, Storage Inspector, Code Injection, JSON Formatter, Regex Tester, Encoder / Decoder, Form Filler.</div>
+      </div>
+      <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px;">
+        <div style="font-size: 12px; font-weight: 600; color: #fff; margin-bottom: 4px;">SEO &amp; performance</div>
+        <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.5;">SEO Meta, Social Preview, Broken Link Checker, Redirect Path, Page Speed, Tech Stack, accessibility audit, Email Finder, UTM Builder.</div>
+      </div>
+      <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px;">
+        <div style="font-size: 12px; font-weight: 600; color: #fff; margin-bottom: 4px;">Data &amp; productivity</div>
+        <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.5;">Table Capture, Web Scraper, Page to Markdown, QR Code, Tab Manager, Open Multiple URLs, Clear Browsing Data, Todo Tasks, Sticky Notes.</div>
       </div>
     </div>
     <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px 14px; font-size: 12px; color: var(--text-secondary); line-height: 1.6;">
       <div><strong style="color:#fff;">Keyboard:</strong> <kbd>Ctrl+Shift+E</kbd> (<kbd>Cmd+Shift+E</kbd> on Mac) opens or hides the sidebar on any page and <kbd>Alt+Shift+K</kbd> opens the command palette. While the sidebar is showing, <kbd>Ctrl/Cmd+Shift+P</kbd> also opens the palette, and <kbd>Esc</kbd> closes the active tool. Change keys at chrome://extensions/shortcuts.</div>
-      <div style="margin-top:8px;"><strong style="color:#fff;">Privacy:</strong> everything runs in your browser. Pagewright has no account, no analytics and sends nothing to a server.</div>
+      <div style="margin-top:8px;"><strong style="color:#fff;">Privacy:</strong> everything runs in your browser. Inspectr has no account, no analytics and sends nothing to a server.</div>
       <div style="margin-top:8px;"><a href="https://github.com/fineanmol/Super-WebDev-Pro/issues" target="_blank" rel="noopener noreferrer" style="color: var(--accent-purple);">Report a problem or suggest a feature</a></div>
     </div>
   `,
@@ -209,8 +220,9 @@ function initPaneSettings(p, tabId) {
 // Sidebar navigation items: stable id + label + icon.
 const NAV_ITEMS = [
   { id: "about", label: "About", icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-purple)" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>` },
-  { id: "appearance", label: "Appearance", icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>` },
-  { id: "css-inspector", label: "CSS Inspector", icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>` },
+  { id: "appearance", label: "Appearance", icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>` },
+  { id: "sidebar", label: "Sidebar", icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-purple)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="15" y1="3" x2="15" y2="21"></line><line x1="18" y1="8" x2="18" y2="8.01"></line><line x1="18" y1="12" x2="18" y2="12.01"></line></svg>` },
+  { id: "css-inspector", label: "CSS Inspector", icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>` },
   { id: "color-picker", label: "Color Picker", icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 1-1h3l9-9"></path><path d="M3 21v-3l9-9"></path><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"></path></svg>` },
   { id: "screenshot", label: "Screenshot", icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>` },
   { id: "export-element", label: "Export Element", icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline><line x1="14" y1="4" x2="10" y2="20"></line></svg>` },
@@ -220,8 +232,117 @@ const NAV_ITEMS = [
 
 function renderPane(modal, tabId) {
   const pane = modal.querySelector("#settings-content-pane");
+  pane.dataset.tab = tabId;
+  if (tabId === "sidebar") {
+    renderSidebarPane(pane);
+    return;
+  }
   pane.innerHTML = contentPanes[tabId] || defaultContent;
   initPaneSettings(pane, tabId);
+}
+
+// ---------------------------------------------------------------------------
+// Settings > Sidebar: favorites, visibility, order and groups. Writes the same
+// "toolLayout" the sidebar's right-click menu and drag and drop use.
+// ---------------------------------------------------------------------------
+const STAR = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>';
+const UP = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"></polyline></svg>';
+const DOWN = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+function layoutRowHTML(tool, ids, i, isFav, isHidden) {
+  const name = escapeHTML(tool.name);
+  return `
+    <div class="layout-row${isHidden ? " is-hidden" : ""}" data-tool="${tool.id}">
+      <span class="layout-icon">${tool.icon}</span>
+      <span class="layout-name">${name}</span>
+      <button type="button" class="layout-btn layout-pin${isFav ? " on" : ""}" data-act="pin" aria-pressed="${isFav}" title="${isFav ? "Remove from Favorites" : "Add to Favorites"}" aria-label="Favorite: ${name}">${STAR}</button>
+      <button type="button" class="layout-btn" data-act="up" title="Move up" aria-label="Move ${name} up"${i <= 0 ? " disabled" : ""}>${UP}</button>
+      <button type="button" class="layout-btn" data-act="down" title="Move down" aria-label="Move ${name} down"${i >= ids.length - 1 ? " disabled" : ""}>${DOWN}</button>
+      <label class="layout-show"><input type="checkbox" data-act="show"${isHidden ? "" : " checked"}> Show</label>
+    </div>`;
+}
+
+function renderSidebarPane(pane) {
+  const layout = getLayout();
+  const { favorites, groups } = computeLayout(layout, { includeHidden: true });
+  const hidden = new Set(layout.hidden);
+  const byId = new Map(TOOL_REGISTRY.map((t) => [t.id, t]));
+  const section = (title, ids, isFav, category = null, open = false) => `
+    <section class="layout-section" data-section="${escapeHTML(category || "favorites")}">
+      <div class="layout-section-head">
+        <h3>${escapeHTML(title)} <span class="layout-count">${ids.length}</span></h3>
+        ${category ? `<label class="layout-show"><input type="checkbox" data-act="expand" data-category="${escapeHTML(category)}"${open ? " checked" : ""}> Open in sidebar</label>` : ""}
+      </div>
+      ${ids.length ? ids.map((id, i) => layoutRowHTML(byId.get(id), ids, i, isFav, hidden.has(id))).join("") : `<div class="layout-empty">No favorites yet. Star a tool below or right-click it in the sidebar.</div>`}
+    </section>`;
+  pane.innerHTML = `
+    <h2 style="font-size: 20px; font-weight: 600; margin: 0 0 8px 0; color: #fff;">Sidebar</h2>
+    <p style="font-size: 13px; color: var(--text-secondary); margin: 0;">Pin your favorite tools to the top, hide the ones you never use and choose the order. In the sidebar itself, right-click (or press and hold) a button for the same options, drag buttons to reorder them, and click a group label to open or close it. Hidden tools stay in the command palette.</p>
+    <div class="layout-actions">
+      <button type="button" class="layout-action" id="layout-expand-all">Open all groups</button>
+      <button type="button" class="layout-action" id="layout-collapse-all">Close all groups</button>
+      <button type="button" class="layout-action layout-reset" id="layout-reset">Reset to default</button>
+    </div>
+    <div class="layout-sections">
+      ${section("Favorites", favorites, true)}
+      ${groups.map((g) => section(g.category, g.ids, false, g.category, g.expanded)).join("")}
+    </div>`;
+}
+
+function wireSidebarPane(pane) {
+  if (pane.__layoutWired) return;
+  pane.__layoutWired = true;
+  pane.addEventListener("click", (e) => {
+    if (pane.dataset.tab !== "sidebar") return;
+    if (e.target.closest("#layout-reset")) { resetLayout(); showToast("Sidebar layout reset"); return; }
+    if (e.target.closest("#layout-expand-all")) { updateLayout((l) => ({ ...l, expanded: CATEGORIES.map((c) => c.id) })); return; }
+    if (e.target.closest("#layout-collapse-all")) { updateLayout((l) => ({ ...l, expanded: [] })); return; }
+    const btn = e.target.closest(".layout-btn");
+    const row = btn && btn.closest(".layout-row");
+    if (!row || btn.disabled) return;
+    const id = row.dataset.tool;
+    const act = btn.dataset.act;
+    if (act === "pin") updateLayout(togglePin, id);
+    else if (act === "up") updateLayout(moveTool, id, -1);
+    else if (act === "down") updateLayout(moveTool, id, 1);
+    const again = pane.querySelector(`.layout-row[data-tool="${id}"] .layout-btn[data-act="${act}"]:not([disabled])`);
+    if (again) again.focus({ preventScroll: true });
+  });
+  pane.addEventListener("change", (e) => {
+    if (pane.dataset.tab !== "sidebar") return;
+    const input = e.target;
+    if (input.dataset.act === "show") {
+      const id = input.closest(".layout-row").dataset.tool;
+      if (!input.checked && state.activeTool === id) deactivateCurrentTool({ quiet: true });
+      updateLayout(setHidden, id, !input.checked);
+    } else if (input.dataset.act === "expand") {
+      updateLayout(setExpanded, input.dataset.category, input.checked);
+    }
+  });
+  onLayoutChange(() => {
+    if (pane.isConnected && pane.dataset.tab === "sidebar") {
+      const scroll = pane.scrollTop;
+      renderSidebarPane(pane);
+      pane.scrollTop = scroll;
+    }
+  });
+}
+
+// Open Settings on a given tab (used by the sidebar menu's "Customize").
+export function showSettingsTab(tabId) {
+  const modal = state.shadowRoot && state.shadowRoot.getElementById("settings-modal-overlay");
+  if (!modal) return;
+  selectNav(modal, tabId);
+}
+
+function selectNav(modal, tabId) {
+  modal.querySelectorAll(".settings-nav-btn").forEach((b) => {
+    const on = b.getAttribute("data-tab") === tabId;
+    b.classList.toggle("active", on);
+    b.style.background = on ? "rgba(255,255,255,0.05)" : "none";
+    b.style.color = on ? "#fff" : "var(--text-secondary)";
+  });
+  renderPane(modal, tabId);
 }
 
 export function setupSettings() {
@@ -273,7 +394,7 @@ export function setupSettings() {
       </div>
       <div style="display: flex; flex: 1; overflow: hidden;">
         <div style="width: 250px; border-right: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; overflow-y: auto; padding: 16px 0;">
-          <div style="padding: 0 20px; font-size: 10px; font-weight: 700; color: var(--text-secondary); letter-spacing: 1px; margin-bottom: 12px;">
+          <div style="padding: 0 20px; font-size: 12px; font-weight: 700; color: var(--text-secondary); letter-spacing: 1px; margin-bottom: 12px;">
             SETTINGS
           </div>
           ${navHTML}
@@ -285,6 +406,8 @@ export function setupSettings() {
     `;
     state.shadowRoot.appendChild(modal);
 
+    wireSidebarPane(modal.querySelector("#settings-content-pane"));
+    loadLayout(() => {});
     renderPane(modal, "about");
 
     const navBtns = modal.querySelectorAll(".settings-nav-btn");

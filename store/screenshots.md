@@ -1,8 +1,13 @@
 # Store images plan
 
-The Web Store needs at least one screenshot, and the small promo tile is required for featuring.
-Nothing here is produced yet: capture the images after the current round of `src/` fixes lands, so
-they show the shipped UI.
+The images are generated from the real extension and live in `store/images/`:
+
+- `1-css-inspector.png` … `5-seo-meta.png`: five 1280x800 screenshots, in the shot-list order below.
+- `promo-small-440x280.png` and `promo-marquee-1400x560.png`: promo tiles.
+
+Regenerate them after any UI change with `npm run store:images`. It builds the extension, loads it in
+headless Chromium on the fictional demo page in `store/demo/`, and drives each tool with the real
+mouse. The icon set in `assets/` comes from `node store/make-icons.mjs`.
 
 ## Specs
 
@@ -46,6 +51,6 @@ type, and keep the UI underneath unobscured.
 
 ## Small promo tile (440x280)
 
-The icon (lightning bolt on the purple gradient) on the left, "Pagewright" and one line such as
-"Inspect, measure and tweak any page" on the right, on the dark `#0c0c0e` background used by the
+The icon (lightning bolt on the purple gradient) on the left, "Inspectr" and one line such as
+"Inspect, measure and tweak any page" on the right, on the dark `#0b1115` background used by the
 popup. No screenshots in the tile; at this size they're unreadable.

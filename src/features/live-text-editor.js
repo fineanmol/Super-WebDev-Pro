@@ -97,7 +97,7 @@ export function setupLiveTextEditor() {
     const logsHTML = edits.map((edit, i) => `
       <div class="drawer-history-item">
         <span class="drawer-history-name" title="${escapeHTML(snippet(edit.element))}">&lt;${escapeHTML(edit.element.tagName.toLowerCase())}&gt; modified</span>
-        <button class="hud-btn te-single-restore" data-idx="${i}" style="padding:2px 6px; font-size:9px;">Undo</button>
+        <button class="hud-btn te-single-restore" data-idx="${i}" style="padding:2px 6px; font-size:12px;">Undo</button>
       </div>
     `).join("");
 
@@ -106,15 +106,15 @@ export function setupLiveTextEditor() {
         <div style="font-size: 13px; font-weight: 600; margin-bottom: 6px; display:flex; align-items:center; gap:6px;">
           <span>📝</span> Live Text Editor Active
         </div>
-        <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; margin: 0 0 10px 0;">
+        <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.4; margin: 0 0 10px 0;">
           Click on any heading, paragraph, or text on the page to change it live. Press Esc when you are done.
         </p>
         <button id="te-reset-all-btn" class="hud-btn danger" style="width:100%; justify-content:center;" ${edits.length === 0 ? "disabled" : ""}>Reset Webpage Text</button>
       </div>
       <div style="margin-top: 16px;">
-        <span style="font-size: 11px; color: var(--text-secondary); display: block; margin-bottom: 8px;">Edits History (${edits.length}):</span>
+        <span style="font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 8px;">Edits History (${edits.length}):</span>
         <div class="custom-scroll" style="display:flex; flex-direction:column; gap:6px; max-height:180px; overflow-y:auto;">
-          ${logsHTML || `<div style="font-size:10px; color:var(--text-secondary); text-align:center; padding:10px;">No edits logged.</div>`}
+          ${logsHTML || `<div style="font-size:12px; color:var(--text-secondary); text-align:center; padding:10px;">No edits logged.</div>`}
         </div>
       </div>
     `;

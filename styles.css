@@ -1,14 +1,14 @@
 :root {
-  --bg-main: #0c0c0e;
+  --bg-main: #0b1115;
   --bg-card: rgba(22, 22, 28, 0.75);
   --bg-card-hover: rgba(28, 28, 34, 0.95);
   --border-color: rgba(255, 255, 255, 0.1);
-  --border-glow: rgba(184, 163, 252, 0.15);
+  --border-glow: rgba(94, 234, 212, 0.15);
   --text-primary: #f7f7fa;
   --text-secondary: #9a9aa3;
-  --accent-purple: #b8a3fc;
-  --accent-indigo: #6366f1;
-  --accent-gradient: linear-gradient(135deg, #b8a3fc, #6366f1);
+  --accent-purple: #5eead4;
+  --accent-indigo: #0ea5e9;
+  --accent-gradient: linear-gradient(135deg, #5eead4, #0ea5e9);
   --accent-emerald: #6ee7a8;
   --accent-rose: #f472b6;
 }
@@ -67,13 +67,10 @@ body {
 }
 
 .header-logo {
-  font-size: 20px;
-  background: var(--accent-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: block;
 }
 
 .header h1 {
@@ -99,7 +96,7 @@ body {
   padding: 3px 8px;
   border-radius: 9999px;
   letter-spacing: 0.05em;
-  box-shadow: 0 0 10px rgba(184, 163, 252, 0.4);
+  box-shadow: 0 0 10px rgba(94, 234, 212, 0.4);
   display: none;
 }
 
@@ -200,7 +197,7 @@ body {
   left: 0;
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, rgba(184, 163, 252, 0.1), rgba(99, 102, 241, 0.1));
+  background: linear-gradient(135deg, rgba(94, 234, 212, 0.1), rgba(14, 165, 233, 0.1));
   opacity: 0;
   transition: opacity 0.25s ease;
   z-index: 1;
@@ -208,8 +205,8 @@ body {
 
 .feature-button:hover {
   background: var(--bg-card-hover);
-  border-color: rgba(184, 163, 252, 0.3);
-  box-shadow: 0 4px 12px rgba(184, 163, 252, 0.15);
+  border-color: rgba(94, 234, 212, 0.3);
+  box-shadow: 0 4px 12px rgba(94, 234, 212, 0.15);
   transform: translateY(-2px);
 }
 
@@ -235,8 +232,8 @@ body {
 
 .feature-button.active-tool {
   border-color: var(--accent-purple);
-  background: rgba(184, 163, 252, 0.15);
-  box-shadow: 0 0 10px rgba(184, 163, 252, 0.25);
+  background: rgba(94, 234, 212, 0.15);
+  box-shadow: 0 0 10px rgba(94, 234, 212, 0.25);
 }
 
 /* Locked Overlay & Crown Icon */
@@ -248,28 +245,28 @@ body {
   color: var(--accent-purple);
   display: flex;
   align-items: center;
-  background-color: rgba(184, 163, 252, 0.15);
+  background-color: rgba(94, 234, 212, 0.15);
   padding: 1px 4px;
   border-radius: 4px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  border: 1px solid rgba(184, 163, 252, 0.3);
+  border: 1px solid rgba(94, 234, 212, 0.3);
   z-index: 3;
 }
 
 /* Premium Panel */
 .premium-card {
-  background: linear-gradient(135deg, rgba(184, 163, 252, 0.12) 0%, rgba(99, 102, 241, 0.12) 100%);
-  border: 1px solid rgba(184, 163, 252, 0.25);
+  background: linear-gradient(135deg, rgba(94, 234, 212, 0.12) 0%, rgba(14, 165, 233, 0.12) 100%);
+  border: 1px solid rgba(94, 234, 212, 0.25);
   border-radius: 12px;
   padding: 16px;
   text-align: center;
-  box-shadow: 0 4px 20px rgba(184, 163, 252, 0.1);
+  box-shadow: 0 4px 20px rgba(94, 234, 212, 0.1);
   margin-top: 4px;
 }
 
 .premium-card-unlocked {
-  background: linear-gradient(135deg, rgba(110, 231, 168, 0.12) 0%, rgba(99, 102, 241, 0.12) 100%);
+  background: linear-gradient(135deg, rgba(110, 231, 168, 0.12) 0%, rgba(14, 165, 233, 0.12) 100%);
   border: 1px solid rgba(110, 231, 168, 0.25);
   border-radius: 12px;
   padding: 16px;
@@ -321,7 +318,7 @@ body {
   font-weight: 600;
   cursor: pointer;
   font-family: inherit;
-  box-shadow: 0 4px 12px rgba(184, 163, 252, 0.3);
+  box-shadow: 0 4px 12px rgba(94, 234, 212, 0.3);
   transition: all 0.2s ease;
   display: flex;
   align-items: center;
@@ -331,7 +328,7 @@ body {
 
 .upgrade-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(184, 163, 252, 0.4);
+  box-shadow: 0 6px 16px rgba(94, 234, 212, 0.4);
 }
 
 .upgrade-btn:active {
@@ -418,7 +415,7 @@ body {
 
 .lockout-content {
   background-color: var(--bg-main);
-  border: 1px solid rgba(184, 163, 252, 0.3);
+  border: 1px solid rgba(94, 234, 212, 0.3);
   border-radius: 12px;
   padding: 20px;
   text-align: center;
@@ -526,8 +523,8 @@ body {
 
 .status-msg.info {
   display: block;
-  background-color: rgba(184, 163, 252, 0.12);
-  border: 1px solid rgba(184, 163, 252, 0.2);
+  background-color: rgba(94, 234, 212, 0.12);
+  border: 1px solid rgba(94, 234, 212, 0.2);
   color: var(--accent-purple);
 }
 
@@ -654,18 +651,18 @@ body {
   border: none;
   border-radius: 9px;
   background: var(--accent-gradient);
-  color: #0c0c0e;
+  color: #0b1115;
   font-family: inherit;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 2px 10px rgba(99, 102, 241, 0.35);
+  box-shadow: 0 2px 10px rgba(14, 165, 233, 0.35);
   transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
 }
 
 .primary-button:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.45);
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.45);
 }
 
 .primary-button:focus-visible {
@@ -679,3 +676,40 @@ body {
   transform: none;
   box-shadow: none;
 }
+
+/* Tool search and scrolling tool list (52 tools stay inside Chrome's 600px popup). */
+.tool-search-wrap {
+  position: relative;
+  margin-top: -4px;
+}
+.tool-search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+.tool-search {
+  width: 100%;
+  padding: 9px 12px 9px 32px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+.tool-search::placeholder { color: #8f8f99; }
+.tool-search:focus-visible { border-color: var(--accent-purple); box-shadow: 0 0 0 2px rgba(94, 234, 212, 0.25); }
+.tool-scroll {
+  max-height: 330px;
+  overflow-y: auto;
+  margin: -4px -6px 0;
+  padding: 4px 6px 0;
+}
+.tool-scroll .category-section:last-child { margin-bottom: 4px; }
+.feature-button .icon svg { width: 16px; height: 16px; color: var(--accent-purple); }
+.feature-button .name { min-width: 0; overflow-wrap: anywhere; }
+.tool-empty { font-size: 12px; color: var(--text-secondary); padding: 12px 4px; }

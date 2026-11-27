@@ -11,7 +11,7 @@ export   function setupMoveElement() {
       const logsHTML = state.undoStacks.movedElements.map((move, i) => `
         <div class="drawer-history-item">
           <span class="drawer-history-name">&lt;${move.element.tagName.toLowerCase()}&gt; translated</span>
-          <button class="hud-btn move-single-restore" data-idx="${i}" style="padding:2px 6px; font-size:9px;">Reset</button>
+          <button class="hud-btn move-single-restore" data-idx="${i}" style="padding:2px 6px; font-size:12px;">Reset</button>
         </div>
       `).join("");
 
@@ -20,16 +20,16 @@ export   function setupMoveElement() {
           <div style="font-size: 13px; font-weight: 600; margin-bottom: 6px; display:flex; align-items:center; gap:6px;">
             <span>🖱️</span> Reposition layout modules
           </div>
-          <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; margin: 0;">
+          <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.4; margin: 0;">
             1. Hover and <b>click</b> an element to select it.
             <br>2. <b>Drag it</b> around the screen, or use the <b>arrow keys</b> (Shift for 10px steps).
             <br>3. Click or press Esc to release it; Esc again closes the tool.
           </p>
         </div>
         <div style="margin-top:16px;">
-          <span style="font-size: 11px; color: var(--text-secondary); display: block; margin-bottom: 8px;">Moved components (${state.undoStacks.movedElements.length}):</span>
+          <span style="font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 8px;">Moved components (${state.undoStacks.movedElements.length}):</span>
           <div class="custom-scroll" style="display:flex; flex-direction:column; gap:6px; max-height:180px; overflow-y:auto;">
-            ${logsHTML || `<div style="font-size:10px; color:var(--text-secondary); text-align:center; padding:10px;">No components moved.</div>`}
+            ${logsHTML || `<div style="font-size:12px; color:var(--text-secondary); text-align:center; padding:10px;">No components moved.</div>`}
           </div>
         </div>
       `;

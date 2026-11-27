@@ -41,9 +41,9 @@ export function setupColorPicker() {
   });
 
   const valueRow = (label, value) => `
-    <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.25); padding:6px 10px; border-radius:6px; font-family:monospace; font-size:11px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.25); padding:6px 10px; border-radius:6px; font-family:monospace; font-size:12px;">
       <span>${label}: <b style="color:var(--accent-emerald);">${escapeHTML(value)}</b></span>
-      <button class="hud-btn cp-val-copy" data-val="${escapeHTML(value)}" style="padding:2px 6px; font-size:9px;">Copy</button>
+      <button class="hud-btn cp-val-copy" data-val="${escapeHTML(value)}" style="padding:2px 6px; font-size:12px;">Copy</button>
     </div>`;
 
   const resultHTML = (hex) => {
@@ -65,7 +65,7 @@ export function setupColorPicker() {
     <div class="audit-card" id="cp-history-card">
       <div class="audit-card-title" style="justify-content:space-between;">
         <span>🕘 History (${history.length})</span>
-        <button type="button" class="hud-btn" id="cp-history-clear" style="padding:2px 8px; font-size:10px;" ${history.length ? "" : "disabled"}>Clear</button>
+        <button type="button" class="hud-btn" id="cp-history-clear" style="padding:2px 8px; font-size:12px;" ${history.length ? "" : "disabled"}>Clear</button>
       </div>
       <div class="sdp-row" id="cp-history-strip" style="gap:5px;">
         ${history.length

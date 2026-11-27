@@ -23,9 +23,10 @@ export const state = {
   originalText: new WeakMap(),
   selectedElementForCss: null,
   activeInspectorTab: "all",
-  outlinerColor: "rgba(184, 163, 252, 0.65)",
+  outlinerColor: "rgba(94, 234, 212, 0.65)",
 
   // Responsive Viewer
+  hoverFrozenAt: null,
   activeListeners: [], activeIFrames: [],
   deviceList: [],
 

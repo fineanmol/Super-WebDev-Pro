@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Quarterly report - Table fixture</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; margin: 24px; max-width: 760px; color: #1f2933; }
+    table { border-collapse: collapse; margin: 12px 0 28px; }
+    td, th { border: 1px solid #cbd2d9; padding: 4px 8px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 120px); border: 1px solid #cbd2d9; margin-bottom: 28px; }
+    .grid [role=row] { display: contents; }
+    .grid [role=columnheader] { font-weight: 700; background: #f0f4f8; }
+    .grid > * > * { padding: 4px 8px; border-bottom: 1px solid #e4e7eb; }
+  </style>
+</head>
+<body>
+  <h1>Quarterly report</h1>
+
+  <table id="sales">
+    <caption>Regional sales</caption>
+    <thead>
+      <tr><th>Region</th><th>Q1</th><th>Q2</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+      <tr><td rowspan="2">North</td><td>1,200</td><td>1350.5</td><td><a href="/other.html#north">North report</a></td></tr>
+      <tr><td>800</td><td>900</td><td>Says "hello", then leaves</td></tr>
+      <tr><td>South</td><td colspan="2">n/a</td><td>=HYPERLINK("http://evil.example","x")</td></tr>
+      <tr><td>&lt;img src=x onerror=alert(1)&gt;</td><td>-5</td><td>42</td><td>Line one<br>Line two</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Team directory</h2>
+  <div class="grid" role="grid" id="people" aria-label="Team directory">
+    <div role="row"><div role="columnheader">Name</div><div role="columnheader">Role</div><div role="columnheader">City</div></div>
+    <div role="row"><div role="gridcell">Ada</div><div role="gridcell">Engineer</div><div role="gridcell">London</div></div>
+    <div role="row"><div role="gridcell">Linus</div><div role="gridcell">Maintainer</div><div role="gridcell">Portland</div></div>
+  </div>
+
+  <table role="presentation" id="layout"><tr><td>Layout table, not data</td></tr></table>
+
+  <table id="hidden-table" style="display:none"><tr><th>Secret</th></tr><tr><td>Hidden row</td></tr></table>
+
+  <h2>Price list</h2>
+  <table id="prices">
+    <tr><th>Item</th><th>Price</th></tr>
+    <tr><td>Widget</td><td>9.99</td></tr>
+    <tr><td>Gadget</td><td>19.50</td></tr>
+  </table>
+  <script>window.__fixture = { clicks: 0 }; document.addEventListener("click", () => window.__fixture.clicks++);</script>
+</body>
+</html>

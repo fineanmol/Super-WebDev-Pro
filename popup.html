@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="utf-8">
-  <title>Pagewright</title>
+  <title>Inspectr</title>
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -14,122 +14,29 @@
     <div class="header">
       <div>
         <div class="header-title-container">
-          <span class="header-logo">⚡</span>
-          <h1>Pagewright</h1>
+          <img class="header-logo" src="assets/icon48.png" alt="" width="24" height="24">
+          <h1>Inspectr</h1>
         </div>
         <p class="header-subtitle">All-in-one Browser DevTools</p>
       </div>
-      <button id="open-sidebar" class="primary-button" type="button" title="Show the Pagewright sidebar on this page">
+      <button id="open-sidebar" class="primary-button" type="button" title="Show the Inspectr sidebar on this page">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="15" y1="3" x2="15" y2="21"></line></svg>
         <span id="open-sidebar-label">Open sidebar</span>
       </button>
     </div>
 
+    <!-- Search -->
+    <div class="tool-search-wrap">
+      <svg class="tool-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      <input id="tool-search" class="tool-search" type="search" placeholder="Search tools" aria-label="Search tools" autocomplete="off" spellcheck="false">
+    </div>
+
     <!-- Status Alerts -->
     <div id="status-alert" class="status-msg"></div>
 
-    <!-- Tools Grid -->
-    <div id="content-tools" class="tab-content active">
-      <!-- Category 1: Inspect & Edit -->
-      <div class="category-section">
-        <h2 class="category-title">Inspect & Edit</h2>
-        <div class="features-grid">
-          <button id="css-inspector" class="feature-button">
-            <span class="icon">🔍</span>
-            <span>CSS Inspector</span>
-          </button>
-          <button id="live-text-editor" class="feature-button">
-            <span class="icon">📝</span>
-            <span>Text Editor</span>
-          </button>
-          <button id="export-element" class="feature-button">
-            <span class="icon">📤</span>
-            <span>Export Element</span>
-          </button>
-          <button id="image-replacer" class="feature-button">
-            <span class="icon">🔄</span>
-            <span>Image Swap</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Category 2: Colors & Typography -->
-      <div class="category-section">
-        <h2 class="category-title">Colors & Fonts</h2>
-        <div class="features-grid">
-          <button id="color-picker" class="feature-button">
-            <span class="icon">🎨</span>
-            <span>Color Picker</span>
-          </button>
-          <button id="color-palette" class="feature-button">
-            <span class="icon">🌈</span>
-            <span>Color Palette</span>
-          </button>
-          <button id="fonts-changer" class="feature-button">
-            <span class="icon">🔤</span>
-            <span>Font Changer</span>
-          </button>
-          <button id="list-fonts" class="feature-button">
-            <span class="icon">📋</span>
-            <span>List Fonts</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Category 3: Layout & Actions -->
-      <div class="category-section">
-        <h2 class="category-title">Layout & Screenshot</h2>
-        <div class="features-grid">
-          <button id="page-ruler" class="feature-button">
-            <span class="icon">📏</span>
-            <span>Page Ruler</span>
-          </button>
-          <button id="page-outliner" class="feature-button">
-            <span class="icon">🔲</span>
-            <span>Page Outliner</span>
-          </button>
-          <button id="move-element" class="feature-button">
-            <span class="icon">🖱️</span>
-            <span>Move Element</span>
-          </button>
-          <button id="delete-element" class="feature-button">
-            <span class="icon">🗑️</span>
-            <span>Delete Element</span>
-          </button>
-          <button id="extract-images" class="feature-button">
-            <span class="icon">🖼️</span>
-            <span>Extract Images</span>
-          </button>
-          <button id="take-screenshot" class="feature-button">
-            <span class="icon">📸</span>
-            <span>Screenshot</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Category 4: Diagnostics -->
-      <div class="category-section">
-        <h2 class="category-title">Diagnostics</h2>
-        <div class="features-grid">
-          <button id="tech-stack" class="feature-button">
-            <span class="icon">💻</span>
-            <span>Tech Stack</span>
-          </button>
-          <button id="seo-meta" class="feature-button">
-            <span class="icon">🏷️</span>
-            <span>SEO Meta</span>
-          </button>
-          <button id="a11y-audit" class="feature-button">
-            <span class="icon">♿</span>
-            <span>A11y Audit</span>
-          </button>
-          <button id="responsive-viewer" class="feature-button">
-            <span class="icon">📱</span>
-            <span>Responsive Viewer</span>
-          </button>
-        </div>
-      </div>
-    </div>
+    <!-- Tools: Favorites, then one section per category. Rendered by popup.js
+         from the tool catalog (dist/catalog.js) and the saved sidebar layout. -->
+    <div id="content-tools" class="tab-content active tool-scroll" aria-label="Tools"></div>
   </div>
 
   <!-- Footer Links -->
@@ -146,6 +53,7 @@
     </div>
   </div>
 
+  <script src="dist/catalog.js"></script>
   <script src="popup.js"></script>
 </body>
 

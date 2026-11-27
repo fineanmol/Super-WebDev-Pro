@@ -12,7 +12,7 @@ export   function setupImageReplacer() {
         <div style="font-size: 13px; font-weight: 600; margin-bottom: 6px; display:flex; align-items:center; gap:6px;">
           <span>🔄</span> Image Replacer Active
         </div>
-        <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; margin: 0;">
+        <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.4; margin: 0;">
           Hover and click on any image tag (or layout container styled with background-image) to change its content src.
         </p>
       </div>
@@ -77,17 +77,17 @@ export   function renderImageSwapDetailsInDrawer(element, isBg, currentSource) {
     detailsSlot.style.display = "block";
 
     detailsSlot.innerHTML = `
-      <div style="font-size:11px; color:var(--text-secondary); margin-bottom:12px; border-top: 1px solid rgba(255,255,255,0.06); padding-top:12px;">Stage replacement image path:</div>
+      <div style="font-size:12px; color:var(--text-secondary); margin-bottom:12px; border-top: 1px solid rgba(255,255,255,0.06); padding-top:12px;">Stage replacement image path:</div>
       <div style="display:flex; flex-direction:column; gap:12px;">
         <button id="repl-file-btn" class="hud-btn primary" style="justify-content:center; padding:10px;">📁 Select Local Image</button>
         <input type="file" id="repl-file-input" accept="image/*" style="display:none;" aria-label="Replacement image file">
-        <div style="font-size:11px; color:var(--text-secondary); margin-top:8px;">Or enter web URL:</div>
+        <div style="font-size:12px; color:var(--text-secondary); margin-top:8px;">Or enter web URL:</div>
         <input type="text" id="repl-url-input" class="css-editor-textarea" style="height:38px;" placeholder="https://example.com/logo.png" aria-label="Replacement image URL">
         <button id="repl-url-btn" class="hud-btn" style="justify-content:center; padding:8px;">Apply URL</button>
       </div>
       <div style="margin-top:16px;">
-        <span style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:6px;">Current Source:</span>
-        <div style="font-size:10px; font-family:monospace; background:rgba(0,0,0,0.2); padding:6px; border-radius:4px; word-break:break-all; color:var(--text-secondary);">
+        <span style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:6px;">Current Source:</span>
+        <div style="font-size:12px; font-family:monospace; background:rgba(0,0,0,0.2); padding:6px; border-radius:4px; word-break:break-all; color:var(--text-secondary);">
           ${escapeHTML(currentSource)}
         </div>
       </div>
@@ -174,14 +174,14 @@ export function renderSwapHistory() {
   }
   slot.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-      <span style="font-size: 11px; color: var(--text-secondary);">Swapped images (${stack.length}):</span>
-      <button class="hud-btn" id="repl-restore-all-btn" style="padding:2px 8px; font-size:9px;">Restore all</button>
+      <span style="font-size: 12px; color: var(--text-secondary);">Swapped images (${stack.length}):</span>
+      <button class="hud-btn" id="repl-restore-all-btn" style="padding:2px 8px; font-size:12px;">Restore all</button>
     </div>
     <div class="custom-scroll" style="display:flex; flex-direction:column; gap:6px; max-height:160px; overflow-y:auto;">
       ${stack.map((r, i) => `
         <div class="drawer-history-item">
           <span class="drawer-history-name" title="${escapeHTML(r.oldSource)}">&lt;${escapeHTML(r.element.tagName.toLowerCase())}&gt; ${r.isBg ? "background" : "image"}</span>
-          <button class="hud-btn repl-single-restore" data-idx="${i}" style="padding:2px 6px; font-size:9px;">Restore</button>
+          <button class="hud-btn repl-single-restore" data-idx="${i}" style="padding:2px 6px; font-size:12px;">Restore</button>
         </div>
       `).join("")}
     </div>

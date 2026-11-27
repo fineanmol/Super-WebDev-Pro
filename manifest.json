@@ -1,15 +1,17 @@
 {
   "manifest_version": 3,
-  "name": "Pagewright — Web Developer Toolkit",
-  "short_name": "Pagewright",
+  "name": "Inspectr — Web Developer Toolkit",
+  "short_name": "Inspectr",
   "version": "1.0.0",
-  "description": "Free web dev toolkit: inspect and edit CSS, pick colors, swap fonts, measure, export elements, grab images and take screenshots.",
+  "description": "52 web dev tools in one sidebar: CSS inspector, colors, fonts, ruler, responsive view, SEO, API tester, cookies, scraper and more.",
   "homepage_url": "https://github.com/fineanmol/Super-WebDev-Pro",
   "minimum_chrome_version": "110",
   "permissions": ["scripting", "storage", "downloads", "declarativeNetRequestWithHostAccess"],
+  "optional_permissions": ["cookies", "tabs", "browsingData", "userScripts"],
   "host_permissions": ["<all_urls>"],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "commands": {
     "_execute_action": {
@@ -19,14 +21,14 @@
       }
     },
     "toggle-sidebar": {
-      "description": "Open or hide the Pagewright sidebar",
+      "description": "Open or hide the Inspectr sidebar",
       "suggested_key": {
         "default": "Ctrl+Shift+E",
         "mac": "Command+Shift+E"
       }
     },
     "open-command-palette": {
-      "description": "Open the Pagewright command palette",
+      "description": "Open the Inspectr command palette",
       "suggested_key": {
         "default": "Alt+Shift+K",
         "mac": "Alt+Shift+K"
@@ -40,7 +42,7 @@
     }
   ],
   "action": {
-    "default_title": "Pagewright",
+    "default_title": "Inspectr",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "assets/icon16.png",

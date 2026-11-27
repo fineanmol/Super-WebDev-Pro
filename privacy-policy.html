@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pagewright Privacy Policy</title>
+  <title>Inspectr Privacy Policy</title>
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <style>
     :root {
@@ -12,7 +12,7 @@
       --border: rgba(255, 255, 255, 0.08);
       --text: #f8fafc;
       --muted: #a3afc2;
-      --accent: #b8a3fc;
+      --accent: #5eead4;
     }
     * { box-sizing: border-box; }
     body {
@@ -54,12 +54,12 @@
 <body>
   <div class="container">
     <header>
-      <div class="logo">Pagewright</div>
+      <div class="logo">Inspectr</div>
       <h1>Privacy Policy</h1>
       <p>Last updated: November 27, 2026</p>
     </header>
     <main>
-      <p>Pagewright ("the extension") is a set of web-developer tools that runs inside your browser on the page you are viewing. This policy describes exactly what the extension does with data. If the behaviour of the extension changes, this policy is updated in the same release.</p>
+      <p>Inspectr ("the extension") is a set of web-developer tools that runs inside your browser on the page you are viewing. This policy describes exactly what the extension does with data. If the behaviour of the extension changes, this policy is updated in the same release.</p>
 
       <h2>Summary</h2>
       <ul>
@@ -73,33 +73,44 @@
       <p>To work, the tools read the content and styles of the page you are viewing (for example element CSS, fonts, colors, image URLs, meta tags, and the scripts a page loads for tech-stack detection). This happens locally, in the page, and only to show you the result. None of it is transmitted by the extension.</p>
 
       <h2>Data stored on your device</h2>
-      <p>The extension uses <code>chrome.storage.local</code> to remember a small number of preferences on your device:</p>
+      <p>The extension uses <code>chrome.storage.local</code> to remember your preferences, and what you create with the tools, on your device:</p>
       <ul>
         <li>whether the sidebar is turned on (<code>hudEnabled</code>);</li>
         <li>whether the sidebar should appear by itself on every page you load (<code>autoShowSidebar</code>, off by default);</li>
         <li>whether the sidebar was last left collapsed or expanded (<code>sidebarCollapsed</code>);</li>
         <li>which side of the page the sidebar is docked to (<code>sidebarPosition</code>);</li>
         <li>your tool settings (<code>colorFormat</code>, <code>colorAutoCopy</code>, <code>extractBgImages</code>, <code>extractMetaTags</code>, <code>screenshotFormat</code>, <code>screenshotAutoDownload</code>, <code>exportInlineCSS</code>, <code>cssHighlightBoxModel</code>, <code>deleteConfirm</code>);</li>
-        <li>the last colors you picked with the Color Picker (<code>colorHistory</code>, up to a short list of color values).</li>
+        <li>the last colors you picked with the Color Picker (<code>colorHistory</code>, up to a short list of color values);</li>
+        <li>how you arranged the sidebar: favorite tools, hidden tools, their order and which tool groups are open (<code>toolLayout</code>);</li>
+        <li>what the tools remember between visits, only if you use them: Grid Overlay, Vision Simulator, Pattern Background, Google Fonts, Design Prompt, Page to Markdown, Reader Mode, Save as PDF, Table Capture, QR Code, Encoder / Decoder, Regex Tester, Form Filler, Open Multiple URLs and Todo Tasks keep their last options (<code>gridOverlaySettings</code>, <code>visionSimulatorPrefs</code>, <code>patternBackgroundPrefs</code>, <code>googleFontsPrefs</code>, <code>designPromptPrefs</code>, <code>pageToMarkdownPrefs</code>, <code>readerPrefs</code>, <code>savePdfPrefs</code>, <code>tableCapturePrefs</code>, <code>qrCodePrefs</code>, <code>encoderDecoderPrefs</code>, <code>regexTesterPrefs</code>, <code>formFillerPrefs</code>, <code>multiUrlPrefs</code>, <code>todoTasksPrefs</code>). Some of these hold text you typed into the tool (for example the Regex Tester's pattern and test text);</li>
+        <li>content you create with a tool: your Todo Tasks (<code>todoTasks</code>), Sticky Notes with the address and title of the page each note belongs to (<code>stickyNotes</code>), Form Filler profiles (<code>formFillerProfiles</code>), UTM Builder presets and recent links (<code>utmBuilder</code>), Web Scraper recipes for each site (<code>webScraperRecipes</code>), Code Injection snippets and the sites they apply to (<code>codeInjection</code>), and the list of sites you turned Dark Mode on for (<code>darkModeSites</code>);</li>
+        <li>the API Tester's current request and your last 20 requests (<code>apiTesterDraft</code>, <code>apiTesterHistory</code>): addresses, headers, bodies and any token or password you enter for authentication, so you can send them again;</li>
+        <li>Tab Manager sessions you choose to save: the addresses and titles of the tabs in each session (<code>tabSessions</code>).</li>
       </ul>
-      <p>These values are not synced to your Google account and are not sent anywhere. Removing the extension deletes them.</p>
+      <p>These values are not synced to your Google account and are not sent anywhere. Removing the extension deletes all of them; the API Tester's history can also be cleared on its own with its Clear button.</p>
       <p>Edits you make with the tools (changed CSS or text, moved, hidden or swapped elements) exist only in the open page and are gone when you reload it.</p>
 
       <h2>Screenshots, downloads and the clipboard</h2>
       <ul>
         <li><strong>Screenshots</strong> of the visible part of the tab are captured with Chrome's <code>tabs.captureVisibleTab</code> API when you press the capture button, and shown to you in a preview. They are kept in memory only, written to disk only if you save them, and never uploaded.</li>
-        <li><strong>Downloads</strong>: images you download with the image extractor are saved through Chrome's downloads API into a <code>Pagewright</code> folder inside your Downloads folder. Chrome fetches each image from the server that hosts it, exactly as if you had saved it yourself. An element you export as an HTML file is saved as a normal browser download.</li>
+        <li><strong>Downloads</strong>: images you download with the image extractor are saved through Chrome's downloads API into a <code>Inspectr</code> folder inside your Downloads folder. Chrome fetches each image from the server that hosts it, exactly as if you had saved it yourself. Files you export from the tools (an element as HTML, tables and scraped data, Markdown, JSON and so on) are created in the browser and saved as normal downloads; they are not uploaded.</li>
         <li><strong>Copy</strong> buttons write the value you chose (a color, a CSS rule, an image URL) to your clipboard. The extension never reads your clipboard.</li>
       </ul>
 
       <h2>Requests made when you use certain tools</h2>
-      <p>These features contact a third party only when you use them:</p>
+      <p>These features make network requests only when you use them. The extension never sends what it reads or stores to the developer or to any analytics service:</p>
       <ul>
         <li><strong>Font Changer</strong>: when you apply a font, the page loads that font from Google Fonts (<code>fonts.googleapis.com</code> and <code>fonts.gstatic.com</code>). Google receives the request, including your IP address and browser details, under the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>.</li>
         <li><strong>Export to CodePen</strong>: clicking "Export to CodePen" sends the HTML and CSS of the element you selected to <code>codepen.io</code> and opens CodePen in a new tab. CodePen's own terms and privacy policy apply.</li>
         <li><strong>Image Swap with a URL</strong>: if you replace an image with a web address, the page loads the image from that address.</li>
         <li><strong>Responsive Viewer</strong>: previews load the current page again inside frames, so the website you are viewing receives those requests. Many sites send headers (<code>X-Frame-Options</code>, <code>Content-Security-Policy</code>) that forbid being shown in a frame. While the viewer is open, the extension removes those two response headers, and only from the preview frames: the rule applies to frame requests in that one tab, to the page's own site only. It is removed when you close the viewer, navigate the tab or close it. The top-level page and every other tab keep their headers. Nothing about these requests is recorded or sent anywhere.</li>
         <li><strong>Open image</strong>: opening an extracted image in a new tab loads it from its original server.</li>
+        <li><strong>Google Fonts</strong>: live previews and "Try on page" load font stylesheets and files from Google Fonts (<code>fonts.googleapis.com</code> and <code>fonts.gstatic.com</code>), under the same Google Privacy Policy. Turn live previews off to browse the built-in list without any request.</li>
+        <li><strong>API Tester</strong>: sends the request you build to the address you enter, from the extension, only when you press Send. Your cookies for that site are included only if you turn that on.</li>
+        <li><strong>Broken Link Checker</strong>: when you start a check, requests each link on the page (a HEAD request, then a GET when the server refuses HEAD) to read its status code. Cookies are sent only if you turn that on.</li>
+        <li><strong>Redirect Path</strong>: when you trace a URL, requests it and each address it redirects to, to show every hop and status code. Cookies are sent only if you turn that on.</li>
+        <li><strong>Social Preview</strong>: loads the page's share image (<code>og:image</code> / <code>twitter:image</code>) to show it and to check its size and type.</li>
+        <li><strong>Open Multiple URLs</strong> and <strong>Tab Manager</strong>: open the addresses you list or saved, in new tabs.</li>
       </ul>
       <p>Images you swap in from a local file are read in the browser and are not uploaded.</p>
 
@@ -110,9 +121,23 @@
           <tbody>
             <tr><td>Access to all sites (<code>&lt;all_urls&gt;</code> host permission and content script)</td><td>The sidebar and its tools run on whichever website you are working on, and the screenshot tool captures the visible tab when you press its button inside the sidebar.</td></tr>
             <tr><td><code>scripting</code></td><td>Adds the toolkit to tabs that were already open when you installed the extension (or when you first use it on such a tab), so you don't have to reload them. When you open Tech Stack, it also reads which known libraries the page has loaded (for example React or jQuery) and their version numbers. That check runs on your device and nothing is sent anywhere.</td></tr>
-            <tr><td><code>storage</code></td><td>Remembers the preferences listed above on your device.</td></tr>
-            <tr><td><code>downloads</code></td><td>Saves the images you download with the image extractor (and screenshots you choose to save) to your Downloads folder.</td></tr>
-            <tr><td><code>declarativeNetRequestWithHostAccess</code></td><td>Used only by the Responsive Viewer. While the viewer is open, it removes the <code>X-Frame-Options</code> and <code>Content-Security-Policy</code> headers from the viewer's own preview frames (frame requests to the current page's site, in that tab only), so sites that refuse framing can still be previewed. The rule is deleted when the viewer closes, the tab navigates or the tab closes. It does not block, redirect or read any request, and it never touches the top-level page or other tabs.</td></tr>
+            <tr><td><code>storage</code></td><td>Remembers the preferences and the content listed above on your device.</td></tr>
+            <tr><td><code>downloads</code></td><td>Saves the files you ask for into an Inspectr folder in your Downloads: images from the image extractor, screenshots, and Design Prompt briefs. Other exports (for example CSV, JSON, Markdown or HTML files from the data and developer tools) are saved as normal browser downloads.</td></tr>
+            <tr><td><code>declarativeNetRequestWithHostAccess</code></td><td>Used by two tools. The Responsive Viewer removes the <code>X-Frame-Options</code> and <code>Content-Security-Policy</code> headers from its own preview frames (frame requests to the current page's site, in that tab only), so sites that refuse framing can still be previewed; the rule is deleted when the viewer closes, the tab navigates or the tab closes. Redirect Path adds short-lived rules, for the extension's own trace requests only (never a tab's), that hide the <code>Location</code> header and catch the redirect target so each hop's status code can be shown; they are removed as soon as the trace finishes. Neither touches the pages you browse, other tabs or other extensions, and nothing is recorded or sent anywhere.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Optional permissions</h3>
+      <p>These are not granted when you install Inspectr. Each one is requested only when you open the tool that needs it: the tool asks first, and a separate Inspectr page explains the permission before Chrome shows its own prompt. You can say no (the rest of the toolkit keeps working) and remove a permission again at any time on that page or at chrome://extensions.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Optional permission</th><th>Requested when you open</th><th>Why it is needed</th></tr></thead>
+          <tbody>
+            <tr><td><code>cookies</code></td><td>Cookie Editor</td><td>To show, edit, add and delete the cookies of the site you are working on. Cookie values are shown only to you and never sent anywhere.</td></tr>
+            <tr><td><code>tabs</code></td><td>Tab Manager</td><td>To list the titles and addresses of your open tabs so you can search, group, save and reopen them. The list stays on your device.</td></tr>
+            <tr><td><code>browsingData</code></td><td>Clear Browsing Data</td><td>To clear the cache, cookies, storage or history of a site when you press Clear. It only removes data; nothing is read or sent anywhere.</td></tr>
+            <tr><td><code>userScripts</code></td><td>Code Injection</td><td>To run the CSS and JavaScript snippets you write, on the sites you choose. Your snippets stay on your device; Inspectr never downloads code. Chrome also asks you to turn on "Allow user scripts" for Inspectr.</td></tr>
           </tbody>
         </table>
       </div>
@@ -129,7 +154,7 @@
       <h2>Contact</h2>
       <p>Questions or deletion requests: <a href="mailto:admin@nightowldevelopers.com">admin@nightowldevelopers.com</a>, or open an issue at <a href="https://github.com/fineanmol/Super-WebDev-Pro/issues" target="_blank" rel="noopener noreferrer">github.com/fineanmol/Super-WebDev-Pro/issues</a>. The developer cannot delete copies held by third-party services you used (such as CodePen); contact those services directly.</p>
     </main>
-    <footer>Pagewright is open source under the MIT License.</footer>
+    <footer>Inspectr is open source under the MIT License.</footer>
   </div>
 </body>
 </html>

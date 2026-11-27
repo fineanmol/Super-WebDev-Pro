@@ -88,7 +88,7 @@ function createController(overlay) {
     const pills = activeDevices.map(d => {
       const { w, h } = dims(d);
       return `
-      <div class="device-pill" style="display:flex; align-items:center; gap:6px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:4px 10px; font-size:11px; white-space:nowrap;">
+      <div class="device-pill" style="display:flex; align-items:center; gap:6px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:4px 10px; font-size:12px; white-space:nowrap;">
         ${ICON_DEVICE}
         <span style="font-weight:600;">${escapeHTML(d.name)}</span>
         <span style="color:var(--text-secondary); font-family:monospace;">${w}×${h}</span>
@@ -100,12 +100,12 @@ function createController(overlay) {
       <div style="display:flex; align-items:center; gap:8px; flex:1; flex-wrap:wrap; min-width:0;">
         ${pills}
         <div style="position:relative; display:inline-block;">
-          <button id="rv-add-device-btn" style="display:flex; align-items:center; gap:4px; background:var(--accent-purple, #b8a3fc); color:#121212; border:none; border-radius:12px; padding:4px 12px; font-size:11px; font-weight:600; cursor:pointer;">
+          <button id="rv-add-device-btn" style="display:flex; align-items:center; gap:4px; background:var(--accent-purple, #5eead4); color:#121212; border:none; border-radius:12px; padding:4px 12px; font-size:12px; font-weight:600; cursor:pointer;">
             + Add <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
           </button>
           <div id="rv-add-dropdown" style="display:none; position:absolute; top:calc(100% + 4px); left:0; background:#1e1e24; border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:4px; box-shadow:0 4px 12px rgba(0,0,0,0.5); z-index:100; min-width:180px;">
             ${DEVICE_CATALOG.map(cat => `
-              <div class="rv-cat-item" data-id="${cat.id}" style="padding:6px 12px; font-size:11px; color:#fff; cursor:pointer; border-radius:4px; display:flex; justify-content:space-between; gap:12px;">
+              <div class="rv-cat-item" data-id="${cat.id}" style="padding:6px 12px; font-size:12px; color:#fff; cursor:pointer; border-radius:4px; display:flex; justify-content:space-between; gap:12px;">
                 <span>${escapeHTML(cat.name)}</span>
                 <span style="color:rgba(255,255,255,0.3);">${cat.width}×${cat.height}</span>
               </div>
@@ -113,7 +113,7 @@ function createController(overlay) {
           </div>
         </div>
         <div style="width:1px; height:16px; background:rgba(255,255,255,0.1); margin:0 4px;"></div>
-        <button id="rv-sync-btn" style="display:flex; align-items:center; gap:6px; background:${syncScroll ? 'rgba(74, 222, 128, 0.1)' : 'rgba(255,255,255,0.05)'}; color:${syncScroll ? '#4ade80' : 'var(--text-secondary)'}; border:1px solid ${syncScroll ? '#4ade8055' : 'rgba(255,255,255,0.1)'}; border-radius:12px; padding:4px 12px; font-size:11px; font-weight:600; cursor:pointer; white-space:nowrap;">
+        <button id="rv-sync-btn" style="display:flex; align-items:center; gap:6px; background:${syncScroll ? 'rgba(74, 222, 128, 0.1)' : 'rgba(255,255,255,0.05)'}; color:${syncScroll ? '#4ade80' : 'var(--text-secondary)'}; border:1px solid ${syncScroll ? '#4ade8055' : 'rgba(255,255,255,0.1)'}; border-radius:12px; padding:4px 12px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap;">
           ${ICON_REFRESH}
           Sync Scroll ${syncScroll ? 'ON' : 'OFF'}
         </button>
@@ -122,7 +122,7 @@ function createController(overlay) {
   };
 
   const dimInput = (d, axis, value) =>
-    `<input type="text" inputmode="numeric" maxlength="4" class="rv-dim-input" data-uid="${d.uid}" data-axis="${axis}" value="${value}" aria-label="${escapeHTML(d.name)} ${axis === "w" ? "width" : "height"}" style="width:4.6ch; background:none; border:none; padding:0; color:#e2e8f0; font-family:monospace; font-size:11px; text-align:center; outline:none;"/>`;
+    `<input type="text" inputmode="numeric" maxlength="4" class="rv-dim-input" data-uid="${d.uid}" data-axis="${axis}" value="${value}" aria-label="${escapeHTML(d.name)} ${axis === "w" ? "width" : "height"}" style="width:4.6ch; background:none; border:none; padding:0; color:#e2e8f0; font-family:monospace; font-size:12px; text-align:center; outline:none;"/>`;
 
   const iconBtn = (cls, d, title, icon) =>
     `<button class="${cls}" data-uid="${d.uid}" title="${title}" aria-label="${title} ${escapeHTML(d.name)}" style="background:none; border:none; color:var(--text-secondary); cursor:pointer; padding:2px; display:flex; align-items:center; font-size:14px; line-height:1;">${icon}</button>`;
@@ -134,7 +134,7 @@ function createController(overlay) {
     const fh = Math.round(h * s);
     return `
       <div class="rv-frame-wrapper" data-uid="${d.uid}" style="display:flex; flex-direction:column; align-items:flex-start; flex-shrink:0; width:${Math.max(fw, MIN_HEADER_W)}px;">
-        <div class="rv-frame-header" style="display:flex; flex-direction:column; gap:4px; width:100%; margin-bottom:8px; font-size:11px; color:var(--text-secondary);">
+        <div class="rv-frame-header" style="display:flex; flex-direction:column; gap:4px; width:100%; margin-bottom:8px; font-size:12px; color:var(--text-secondary);">
           <div style="display:flex; align-items:center; gap:6px; min-width:0;">
             ${ICON_DEVICE}
             <span class="rv-device-name" title="${escapeHTML(d.name)}" style="color:#fff; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; flex:1;">${escapeHTML(d.name)}</span>
@@ -401,12 +401,12 @@ function createController(overlay) {
   overlay.innerHTML = `
     <div style="display:flex; align-items:center; padding:12px 24px; border-bottom:1px solid rgba(255,255,255,0.08); gap:20px; background:#12141a; position:relative; z-index:20;">
       <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-purple, #b8a3fc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-purple, #5eead4)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
         <span style="font-size:16px; font-weight:600; white-space:nowrap;">Responsive Viewer</span>
         <div style="width:6px; height:6px; background:#4ade80; border-radius:50%; box-shadow:0 0 8px #4ade80;"></div>
       </div>
       <div id="rv-header-slot" style="display:flex; align-items:center; gap:12px; flex:1; min-width:0;"></div>
-      <button id="rv-exit-btn" aria-label="Close Responsive Viewer" style="margin-left:auto; flex-shrink:0; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:8px; color:var(--text-secondary); cursor:pointer; padding:6px 12px; display:flex; align-items:center; gap:6px; font-size:11px; transition:background 0.2s;">
+      <button id="rv-exit-btn" aria-label="Close Responsive Viewer" style="margin-left:auto; flex-shrink:0; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:8px; color:var(--text-secondary); cursor:pointer; padding:6px 12px; display:flex; align-items:center; gap:6px; font-size:12px; transition:background 0.2s;">
         <span style="font-family:monospace;">Esc</span> close
       </button>
     </div>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Storage fixture</title></head>
+<body>
+  <h1>Storage fixture</h1>
+  <p id="ready">loading</p>
+  <script>
+    localStorage.clear();
+    sessionStorage.clear();
+    localStorage.setItem("theme", "dark");
+    localStorage.setItem("user", JSON.stringify({ id: 7, name: "Ada", roles: ["admin", "dev"], prefs: { lang: "en" } }));
+    localStorage.setItem("<img src=x onerror=window.__pwned=1>", "<b onmouseover=alert(1)>xss</b>");
+    sessionStorage.setItem("cart", JSON.stringify([{ sku: "A1", qty: 2 }]));
+    sessionStorage.setItem("step", "3");
+    indexedDB.deleteDatabase("shop").onsuccess = () => {
+      const req = indexedDB.open("shop", 2);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        const products = db.createObjectStore("products", { keyPath: "id" });
+        products.createIndex("by_name", "name");
+        db.createObjectStore("empty");
+      };
+      req.onsuccess = () => {
+        const db = req.result;
+        const tx = db.transaction("products", "readwrite");
+        const os = tx.objectStore("products");
+        for (let i = 1; i <= 60; i++) os.put({ id: i, name: i === 1 ? "<script>alert(1)<\/script>" : "Product " + i, price: i * 1.5, added: new Date(Date.UTC(2024, 0, i)) });
+        tx.oncomplete = () => { db.close(); document.getElementById("ready").textContent = "ready"; };
+      };
+    };
+  </script>
+</body>
+</html>

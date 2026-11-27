@@ -1,3 +1,5 @@
+import { state } from "./state.js";
+
 export   function formatElementSelector(el) {
     if (!el) return "";
     const tagName = el.tagName.toLowerCase();
@@ -116,9 +118,23 @@ export function formatColor(str, fmt) {
   return c.a < 1 ? `rgba(${c.r}, ${c.g}, ${c.b}, ${c.a})` : `rgb(${c.r}, ${c.g}, ${c.b})`;
 }
 
+// The innermost element an event came from. The HUD's shadow root is closed,
+// so for listeners on the page (document/window) composedPath() stops at our
+// host element; for key events the focused element inside the HUD is the
+// real origin.
+export function eventOrigin(e) {
+  let t = (e.composedPath && e.composedPath()[0]) || e.target;
+  if (t && state.hostEl && t === state.hostEl && state.shadowRoot) {
+    let a = state.shadowRoot.activeElement;
+    while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+    if (a) t = a;
+  }
+  return t;
+}
+
 // True when a key event comes from a field the user is typing in (page or HUD).
 export function isTypingTarget(e) {
-  const t = (e.composedPath && e.composedPath()[0]) || e.target;
+  const t = eventOrigin(e);
   if (!t || t.nodeType !== 1) return false;
   const tag = t.tagName;
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;

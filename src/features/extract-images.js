@@ -217,15 +217,15 @@ export   function setupExtractImages() {
         .img-search input { width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 8px 10px 8px 30px; color: var(--text-primary); font-size: 12px; outline: none; }
         .img-search input:focus { border-color: var(--accent-purple); }
         .img-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-        .img-chip { background: rgba(255,255,255,0.06); color: var(--text-primary); border: 1px solid transparent; border-radius: 12px; padding: 3px 10px; font-size: 11px; cursor: pointer; }
-        .img-chip.active { background: var(--accent-purple); color: #fff; }
+        .img-chip { background: rgba(255,255,255,0.06); color: var(--text-primary); border: 1px solid transparent; border-radius: 12px; padding: 3px 10px; font-size: 12px; cursor: pointer; }
+        .img-chip.active { background: var(--accent-purple); color: #0b1115; }
         .img-chip-size { background: none; color: var(--text-secondary); border-color: rgba(255,255,255,0.12); }
         .img-chip-size.active { background: rgba(255,255,255,0.16); color: var(--text-primary); }
         .img-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 0 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.06); }
         .img-count { font-size: 12px; color: var(--text-primary); font-weight: 600; }
         .img-count span { color: var(--accent-purple); }
         .img-toolbar-actions { display: flex; gap: 6px; }
-        .img-small-btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 4px 8px; color: var(--text-primary); font-size: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+        .img-small-btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 4px 8px; color: var(--text-primary); font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
         #images-grid-slot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
         .img-card { min-width: 0; background: #15151b; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
         .img-card-preview { position: relative; height: 104px; display: flex; justify-content: center; align-items: center; padding: 8px;
@@ -235,15 +235,15 @@ export   function setupExtractImages() {
         .img-tool[data-bg="light"] .img-card-preview { background-color: #ffffff; background-image: linear-gradient(45deg, #e4e4e7 25%, transparent 25%), linear-gradient(-45deg, #e4e4e7 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e4e4e7 75%), linear-gradient(-45deg, transparent 75%, #e4e4e7 75%); }
         .img-tool[data-bg="dark"] .img-card-preview { background-color: #0b0b10; background-image: none; }
         .img-card-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
-        .img-card-type { position: absolute; top: 6px; left: 6px; background: var(--accent-purple); color: #fff; font-size: 9px; font-weight: 600; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
+        .img-card-type { position: absolute; top: 6px; left: 6px; background: var(--accent-purple); color: #0b1115; font-size: 12px; font-weight: 600; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
         .img-card-body { padding: 8px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(255,255,255,0.05); background: #0a0a0f; min-width: 0; }
-        .img-card-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
+        .img-card-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
         .img-card-name { color: var(--text-secondary); min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .img-res { color: #fff; font-weight: 600; flex-shrink: 0; }
         .img-card-actions { display: flex; gap: 4px; min-width: 0; }
         .img-icon-btn { flex: 0 0 26px; height: 26px; background: rgba(255,255,255,0.06); border: none; border-radius: 6px; cursor: pointer; color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
         .img-icon-btn:hover { color: var(--text-primary); background: rgba(255,255,255,0.12); }
-        .img-dl-btn { flex: 1 1 auto; min-width: 0; height: 26px; background: var(--accent-purple); border: none; border-radius: 6px; cursor: pointer; color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-weight: 600; font-size: 10px; padding: 0 6px; overflow: hidden; }
+        .img-dl-btn { flex: 1 1 auto; min-width: 0; height: 26px; background: var(--accent-purple); border: none; border-radius: 6px; cursor: pointer; color: #0b1115; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-weight: 600; font-size: 12px; padding: 0 6px; overflow: hidden; }
         .img-empty { font-size: 12px; color: var(--text-secondary); text-align: center; padding: 20px; grid-column: 1 / -1; }
       </style>`;
 

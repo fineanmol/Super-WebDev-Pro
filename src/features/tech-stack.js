@@ -154,7 +154,7 @@ export function setupTechStack() {
     const cats = Array.from(byCat.keys()).sort();
     let html = `
       <div class="sdp-row" style="justify-content:space-between; margin-bottom:12px;">
-        <div style="font-size: 11px; color:var(--text-secondary);">Identified web technologies (${results.length})</div>
+        <div style="font-size: 12px; color:var(--text-secondary);">Identified web technologies (${results.length})</div>
         <button type="button" class="hud-btn" id="ts-copy-list" ${results.length ? "" : "disabled"}>Copy as list</button>
       </div>
       <div id="ts-probe-status" class="sdp-muted" style="margin-bottom:8px;">${probing ? "Reading page scripts…" : ""}</div>`;
@@ -170,7 +170,7 @@ export function setupTechStack() {
               <span style="flex:1;">${escapeHTML(t.name)}${t.version ? ` <span class="sdp-badge sdp-mono ts-version">${escapeHTML(t.version)}</span>` : ""}</span>
               <span class="sdp-badge ${t.confidence === "confirmed" ? "pass" : "warn"}" title="${escapeHTML(t.signals.join(", "))}">${t.confidence}</span>
             </div>
-            <div class="audit-card-desc" style="font-size:10px;">Signals: ${escapeHTML(t.signals.join(", "))}</div>
+            <div class="audit-card-desc" style="font-size:12px;">Signals: ${escapeHTML(t.signals.join(", "))}</div>
           </div>`;
       }
       html += `</div></div>`;

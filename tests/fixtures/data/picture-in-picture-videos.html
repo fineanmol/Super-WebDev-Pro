@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Videos - Picture-in-Picture fixture</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; margin: 24px; color: #1f2933; max-width: 760px; }
+    video { width: 320px; height: 180px; background: #000; display: block; margin: 8px 0 16px; }
+    #clock { width: 260px; padding: 16px; border-radius: 12px; background: #102a43; color: #fff; font: 700 28px/1.2 ui-monospace, monospace; }
+  </style>
+</head>
+<body>
+  <h1>Videos</h1>
+  <video id="v1" aria-label="Demo stream" muted autoplay playsinline></video>
+  <video id="v2" title="Locked player" muted autoplay playsinline disablepictureinpicture></video>
+  <fancy-player id="fp"></fancy-player>
+  <div id="clock">00:00</div>
+  <script>
+    function stream(color) {
+      const c = document.createElement("canvas");
+      c.width = 320; c.height = 180;
+      const ctx = c.getContext("2d");
+      let n = 0;
+      setInterval(() => { ctx.fillStyle = color; ctx.fillRect(0, 0, 320, 180); ctx.fillStyle = "#fff"; ctx.font = "40px sans-serif"; ctx.fillText(String(n++), 20, 100); }, 100);
+      return c.captureStream(10);
+    }
+    document.getElementById("v1").srcObject = stream("#0e7490");
+    document.getElementById("v2").srcObject = stream("#9d174d");
+    customElements.define("fancy-player", class extends HTMLElement {
+      constructor() {
+        super();
+        const root = this.attachShadow({ mode: "open" });
+        const v = document.createElement("video");
+        v.muted = true; v.autoplay = true; v.setAttribute("aria-label", "Shadow DOM player");
+        v.style.cssText = "width:240px;height:135px;background:#000;display:block";
+        v.srcObject = stream("#4d7c0f");
+        root.appendChild(v);
+      }
+    });
+    let s = 0;
+    const clock = document.getElementById("clock");
+    setInterval(() => { s++; clock.textContent = "00:" + String(s).padStart(2, "0"); }, 1000);
+    window.__fixture = { clicks: 0 };
+    document.addEventListener("click", () => window.__fixture.clicks++);
+  </script>
+</body>
+</html>

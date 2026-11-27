@@ -4,74 +4,16 @@ import { hideHighlight } from '../ui/highlight.js';
 import { hideOutlines } from '../ui/multi-outline.js';
 import { closeDrawer, openDrawer } from '../ui/drawer.js';
 import { showToast } from '../ui/toast.js';
-import { setupCSSInspector } from '../features/css-inspector.js';
-import { setupLiveTextEditor } from '../features/live-text-editor.js';
-import { setupFontsChanger } from '../features/fonts-changer.js';
-import { setupListFonts } from '../features/list-fonts.js';
-import { setupColorPicker } from '../features/color-picker.js';
-import { setupColorPalette } from '../features/color-palette.js';
-import { setupExtractImages } from '../features/extract-images.js';
-import { setupMoveElement } from '../features/move-element.js';
-import { setupDeleteElement } from '../features/delete-element.js';
-import { setupExportElement } from '../features/export-element.js';
-import { setupPageRuler } from '../features/page-ruler.js';
-import { setupPageOutliner } from '../features/page-outliner.js';
-import { setupImageReplacer } from '../features/image-replacer.js';
-import { setupTakeScreenshot } from '../features/take-screenshot.js';
-import { setupResponsiveViewer } from '../features/responsive-viewer.js';
-import { setupSettings } from '../features/settings.js';
-import { setupTechStack } from '../features/tech-stack.js';
-import { setupSeoMeta } from '../features/seo-meta.js';
-import { setupA11yAudit } from '../features/a11y-audit.js';
+import { closeToolMenu } from '../ui/sidebar-tools.js';
+import { TOOL_REGISTRY, getTool } from './tool-registry.js';
+import { searchTools, toolName as catalogToolName } from './tool-catalog.js';
 
-const KNOWN_TOOLS = {
-  "css-inspector": setupCSSInspector,
-  "live-text-editor": setupLiveTextEditor,
-  "fonts-changer": setupFontsChanger,
-  "list-fonts": setupListFonts,
-  "color-picker": setupColorPicker,
-  "color-palette": setupColorPalette,
-  "move-element": setupMoveElement,
-  "delete-element": setupDeleteElement,
-  "export-element": setupExportElement,
-  "extract-images": setupExtractImages,
-  "page-ruler": setupPageRuler,
-  "page-outliner": setupPageOutliner,
-  "image-replacer": setupImageReplacer,
-  "take-screenshot": setupTakeScreenshot,
-  "responsive-viewer": setupResponsiveViewer,
-  "tech-stack": setupTechStack,
-  "seo-meta": setupSeoMeta,
-  "a11y-audit": setupA11yAudit,
-  "settings": setupSettings
-};
-
-// The one display name per tool: sidebar tooltip, popup, command palette,
-// drawer title and toasts all use these.
-export const TOOL_NAMES = {
-  "css-inspector": "CSS Inspector",
-  "live-text-editor": "Text Editor",
-  "fonts-changer": "Font Changer",
-  "list-fonts": "List Fonts",
-  "color-picker": "Color Picker",
-  "color-palette": "Color Palette",
-  "move-element": "Move Element",
-  "delete-element": "Delete Element",
-  "export-element": "Export Element",
-  "extract-images": "Extract Images",
-  "page-ruler": "Page Ruler",
-  "page-outliner": "Page Outliner",
-  "image-replacer": "Image Swap",
-  "take-screenshot": "Screenshot",
-  "responsive-viewer": "Responsive Viewer",
-  "tech-stack": "Tech Stack",
-  "seo-meta": "SEO Meta",
-  "a11y-audit": "A11y Audit",
-  "settings": "Settings",
-};
+// Display names come from the registry (tool-catalog.js): sidebar tooltip,
+// popup, command palette, drawer title and toasts all use them.
+export const TOOL_NAMES = Object.fromEntries(TOOL_REGISTRY.map((t) => [t.id, t.name]));
 
 export function toolName(tool) {
-  return TOOL_NAMES[tool] || String(tool || "").replace(/-/g, " ");
+  return catalogToolName(tool);
 }
 
 // Tools whose own UI already makes it obvious they are open (a full-screen
@@ -79,8 +21,9 @@ export function toolName(tool) {
 const QUIET_TOOLS = new Set(["settings", "responsive-viewer"]);
 
 export function activateTool(tool) {
-  const setup = KNOWN_TOOLS[tool];
-  if (!setup) return;
+  const entry = getTool(tool);
+  const setup = entry && entry.setup;
+  if (typeof setup !== "function") return;
   deactivateCurrentTool({ quiet: true });
   if (!ensureHUD()) return;
 
@@ -91,7 +34,11 @@ export function activateTool(tool) {
   closeDrawer();
 
   try {
-    setup();
+    const result = setup();
+    // Async setups (e.g. waiting for a permission check) report failures too.
+    if (result && typeof result.then === "function") {
+      result.catch((err) => { if (state.activeTool === tool) reportToolFailure(tool, err); });
+    }
   } catch (err) {
     reportToolFailure(tool, err);
     return;
@@ -103,7 +50,7 @@ export function activateTool(tool) {
 // A tool that throws while starting must not leave a lit button, an empty
 // drawer and a success toast behind: undo what it set up and say so.
 function reportToolFailure(tool, err) {
-  try { console.warn(`[Pagewright] ${toolName(tool)} failed to start:`, err); } catch (e) {}
+  try { console.warn(`[Inspectr] ${toolName(tool)} failed to start:`, err); } catch (e) {}
   deactivateCurrentTool({ quiet: true });
   const msg = err && err.message ? String(err.message).slice(0, 200) : "Unknown error";
   const box = document.createElement("div");
@@ -190,7 +137,7 @@ export function handleGlobalKeydown(e) {
   if (!state.hostEl || !state.shadowRoot) return;
   // The native EyeDropper consumes Escape itself.
   if (state.eyeDropperOpen) return;
-  if (closeCommandPalette()) {
+  if (closeCommandPalette() || closeToolMenu({ restoreFocus: true })) {
     e.preventDefault();
     return;
   }
@@ -202,9 +149,28 @@ export function handleGlobalKeydown(e) {
   }
 }
 
+const HOVER_EVENTS = new Set(["mousemove", "mouseover", "pointermove", "pointerover"]);
+
 export   function trackListener(target, event, callback, useCapture = false) {
-    target.addEventListener(event, callback, useCapture);
-    state.activeListeners.push({ target, event, callback, useCapture });
+    let handler = callback;
+    if (HOVER_EVENTS.has(event)) {
+      // After the HUD jumps (e.g. dock left/right) Chrome fires a synthetic
+      // pointer event at the unchanged cursor position. Ignore hover events
+      // until the user actually moves the mouse, so tools don't pop a
+      // highlight on the side the toolbar just left.
+      handler = function (e) {
+        const at = state.hoverFrozenAt;
+        if (at) {
+          // Drop the event Chrome synthesises at the click point after the
+          // toolbar moves; any real movement away from it goes through.
+          if (Math.abs(e.clientX - at.x) + Math.abs(e.clientY - at.y) < 3) return;
+          state.hoverFrozenAt = null;
+        }
+        return callback.call(this, e);
+      };
+    }
+    target.addEventListener(event, handler, useCapture);
+    state.activeListeners.push({ target, event, callback: handler, useCapture });
   }
 
 
@@ -219,28 +185,9 @@ export   function cleanupListeners() {
   // COMMAND PALETTE SEARCH ENGINE
   // ==========================================
 
-// Labels come from TOOL_NAMES; keywords keep older or longer names searchable.
-const PALETTE_COMMANDS = [
-  { id: "css-inspector", icon: "🔍", category: "Inspect", keywords: "styles computed" },
-  { id: "live-text-editor", icon: "📝", category: "Inspect", keywords: "copy content edit" },
-  { id: "fonts-changer", icon: "🔤", category: "Design", keywords: "typography google fonts" },
-  { id: "list-fonts", icon: "📋", category: "Design", keywords: "typography fonts list" },
-  { id: "color-picker", icon: "🎨", category: "Design", keywords: "eyedropper colour" },
-  { id: "color-palette", icon: "🌈", category: "Design", keywords: "colours contrast" },
-  { id: "move-element", icon: "🖱️", category: "Design", keywords: "drag" },
-  { id: "delete-element", icon: "🗑️", category: "Inspect", keywords: "remove hide" },
-  { id: "export-element", icon: "📤", category: "Capture", keywords: "html codepen" },
-  { id: "extract-images", icon: "🖼️", category: "Capture", keywords: "download media" },
-  { id: "page-ruler", icon: "📏", category: "Diagnostics", keywords: "measure distance" },
-  { id: "page-outliner", icon: "🔲", category: "Diagnostics", keywords: "outline layout boxes" },
-  { id: "image-replacer", icon: "🔄", category: "Design", keywords: "replace image" },
-  { id: "take-screenshot", icon: "📸", category: "Capture", keywords: "capture full page" },
-  { id: "responsive-viewer", icon: "📱", category: "Diagnostics", keywords: "devices mobile" },
-  { id: "tech-stack", icon: "💻", category: "Diagnostics", keywords: "detector frameworks" },
-  { id: "seo-meta", icon: "🏷️", category: "Diagnostics", keywords: "meta tags open graph" },
-  { id: "a11y-audit", icon: "♿", category: "Diagnostics", keywords: "accessibility wcag contrast" },
-  { id: "settings", icon: "⚙️", category: "General", keywords: "preferences options" }
-].map((cmd) => ({ ...cmd, label: `${cmd.icon} ${toolName(cmd.id)}` }));
+// Every registry tool (hidden sidebar tools included) is searchable by name,
+// id, category and keywords; see searchTools() in tool-catalog.js.
+const PALETTE_COMMANDS = TOOL_REGISTRY;
 
 export function openCommandPalette() {
   if (!ensureHUD()) return;
@@ -260,7 +207,7 @@ export function openCommandPalette() {
   backdrop.className = "cmd-backdrop";
   backdrop.innerHTML = `
     <div class="cmd-box" role="dialog" aria-modal="true" aria-label="Command palette">
-      <input type="text" class="cmd-input" id="cmd-search-input" placeholder="Type a tool command (e.g. Ruler, Tech Stack, CSS)..."
+      <input type="text" class="cmd-input" id="cmd-search-input" placeholder="Search tools (e.g. ruler, cookies, base64)..."
         role="combobox" aria-expanded="true" aria-controls="cmd-list-slot" aria-autocomplete="list" autocomplete="off" spellcheck="false">
       <div class="cmd-list" id="cmd-list-slot" role="listbox" aria-label="Tools"></div>
     </div>
@@ -292,7 +239,11 @@ export function openCommandPalette() {
       item.setAttribute("role", "option");
       item.setAttribute("aria-selected", idx === activeIndex ? "true" : "false");
       const label = document.createElement("span");
-      label.textContent = cmd.label;
+      label.className = "cmd-label";
+      // Registry icon (our own static SVG) + a text node for the name; the
+      // leading space keeps "<icon> <name>" readable as plain text.
+      label.innerHTML = cmd.icon;
+      label.append(document.createTextNode(` ${cmd.name}`));
       const cat = document.createElement("span");
       cat.className = "cmd-shortcut";
       cat.textContent = cmd.category;
@@ -318,8 +269,7 @@ export function openCommandPalette() {
   }
 
   input.oninput = (e) => {
-    const q = e.target.value.toLowerCase().trim();
-    filtered = PALETTE_COMMANDS.filter(cmd => cmd.label.toLowerCase().includes(q) || cmd.category.toLowerCase().includes(q) || cmd.id.includes(q) || cmd.keywords.includes(q));
+    filtered = searchTools(e.target.value, PALETTE_COMMANDS);
     activeIndex = 0;
     drawCommands();
   };

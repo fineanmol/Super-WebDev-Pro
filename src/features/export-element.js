@@ -13,7 +13,7 @@ export   function setupExportElement() {
         <div style="font-size: 13px; font-weight: 600; margin-bottom: 6px; display:flex; align-items:center; gap:6px;">
           <span>📤</span> Code Exporter Active
         </div>
-        <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; margin: 0;">
+        <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.4; margin: 0;">
           Hover and click on any webpage layout segment to download its clean HTML/CSS source packages or open in CodePen.
         </p>
       </div>
@@ -137,15 +137,15 @@ export   function renderExportDetailsInDrawer(element) {
     const { tag, html: htmlClean, css: cssText } = buildExport(element);
 
     detailsSlot.innerHTML = `
-      <div style="font-size:11px; color:var(--text-secondary); margin-bottom:12px; border-top: 1px solid rgba(255,255,255,0.06); padding-top:12px;">Export &lt;${escapeHTML(tag)}&gt; snippet:</div>
+      <div style="font-size:12px; color:var(--text-secondary); margin-bottom:12px; border-top: 1px solid rgba(255,255,255,0.06); padding-top:12px;">Export &lt;${escapeHTML(tag)}&gt; snippet:</div>
       <div style="display:flex; flex-direction:column; gap:12px;">
         <button id="export-dl-btn" class="hud-btn primary" style="justify-content:center; padding:10px;">💾 Download HTML/CSS</button>
         <button id="export-copy-btn" class="hud-btn" style="justify-content:center; padding:10px;">📋 Copy HTML</button>
         <button id="export-cp-btn" class="hud-btn" style="justify-content:center; padding:10px; background:#000; border-color:#222;">🚀 Open in CodePen</button>
       </div>
       <div style="margin-top:16px;">
-        <span style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:6px;">Clean HTML:</span>
-        <textarea aria-label="Exported HTML" style="width:100%; height:100px; font-size:10px; font-family:monospace; background:rgba(0,0,0,0.2); border:1px solid rgba(255,255,255,0.06); border-radius:6px; color:#c8c8d0; padding:6px; resize:none;" readonly></textarea>
+        <span style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:6px;">Clean HTML:</span>
+        <textarea aria-label="Exported HTML" style="width:100%; height:100px; font-size:12px; font-family:monospace; background:rgba(0,0,0,0.2); border:1px solid rgba(255,255,255,0.06); border-radius:6px; color:#c8c8d0; padding:6px; resize:none;" readonly></textarea>
       </div>
     `;
     // Set as a value, never parsed as markup.

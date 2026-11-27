@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Link check fixture</title>
+<style>body{font:16px system-ui;padding:24px} a{display:inline-block;margin:6px 0}</style></head>
+<body>
+  <h1 id="top-heading">Resources</h1>
+  <nav>
+    <a id="l-ok" href="/status/200">Working page</a><br>
+    <a id="l-ok-dup" href="/status/200#section">Working page again</a><br>
+    <a id="l-404" href="/status/404">Gone page</a><br>
+    <a id="l-500" href="/status/500">Server error page</a><br>
+    <a id="l-redir" href="/redir-ok">Moved page</a><br>
+    <a id="l-head" href="/head405">HEAD refused</a><br>
+    <a id="l-slow" href="/slow">Slow page</a><br>
+    <a id="l-ext" href="{{ALT}}/status/200">Partner site</a><br>
+    <a id="l-anchor-ok" href="#top-heading">Back to top</a><br>
+    <a id="l-anchor-bad" href="#does-not-exist">Missing section</a><br>
+    <a id="l-mail" href="mailto:team@example.com">Mail us</a><br>
+    <a id="l-js" href="javascript:void(0)">Script link</a><br>
+    <a id="l-xss" href="/status/404?q=%22%3E%3Cimg%20src%3Dx%20onerror%3Dwindow.__blXss%3D1%3E">&lt;img src=x onerror=window.__blXss=1&gt;</a>
+  </nav>
+</body>
+</html>

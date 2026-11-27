@@ -432,7 +432,7 @@ export function setupTakeScreenshot() {
     const box = document.createElement("div");
     box.style.cssText = "position:fixed; border:1.5px solid #22d3ee; background:rgba(34,211,238,0.08); display:none; pointer-events:none; box-shadow:0 0 0 9999px rgba(0,0,0,0.25);";
     const tag = document.createElement("div");
-    tag.style.cssText = "position:absolute; right:0; bottom:-20px; font:700 10px ui-monospace, monospace; color:#fff; background:#0e7490; padding:1px 5px; border-radius:4px;";
+    tag.style.cssText = "position:absolute; right:0; bottom:-20px; font:700 12px ui-monospace, monospace; color:#fff; background:#0e7490; padding:1px 5px; border-radius:4px;";
     box.appendChild(tag);
     overlay.appendChild(box);
     state.shadowRoot.appendChild(overlay);

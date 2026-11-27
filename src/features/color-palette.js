@@ -158,7 +158,7 @@ export function setupColorPalette() {
         <div class="swatch-color"></div>
         <div class="swatch-text">${escapeHTML(primary)}</div>
         <div class="swatch-text" style="opacity:0.6;">${escapeHTML(secondary)}</div>
-        <div style="font-size: 8px; color: var(--text-secondary);">${e.count} times</div>
+        <div style="font-size: 12px; color: var(--text-secondary);">${e.count} ${e.count === 1 ? "time" : "times"}</div>
       </div>`;
   };
 
@@ -187,7 +187,7 @@ export function setupColorPalette() {
         const list = bucket.byGroup[g.id].slice().sort((a, b) => b.count - a.count);
         html += `
           <div style="margin-bottom:12px;" data-group="${g.id}">
-            <span style="font-size: 10px; text-transform: uppercase; color: var(--text-secondary); display: block; margin-bottom: 6px; font-weight: 700;">${escapeHTML(g.label)} colors (${list.length})</span>
+            <span style="font-size: 12px; text-transform: uppercase; color: var(--text-secondary); display: block; margin-bottom: 6px; font-weight: 700;">${escapeHTML(g.label)} colors (${list.length})</span>
             <div class="color-swatches-grid">
               ${list.length ? list.map((e, i) => { const key = `${g.id}-${i}`; entryIndex.set(key, e.els); return swatchHTML(e, key); }).join("") : `<div class="sdp-muted" style="padding:6px;">None found.</div>`}
             </div>

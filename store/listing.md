@@ -1,4 +1,4 @@
-# Chrome Web Store listing: Pagewright
+# Chrome Web Store listing: Inspectr
 
 Copy for the Developer Dashboard. Every claim here matches the code in `src/features/` as of
 version 1.0.0. If a tool changes, update this file, `README.md` and `PRIVACY.md` together.
@@ -8,18 +8,18 @@ version 1.0.0. If a tool changes, update this file, `README.md` and `PRIVACY.md`
 ## Item name (max 75)
 
 ```
-Pagewright — Web Developer Toolkit
+Inspectr — Web Developer Toolkit
 ```
 
-> Name chosen to avoid the existing paid "Pagewright" extension. Search evidence is recorded in
+> Name chosen to avoid the existing paid "SuperDev Pro" extension and the Inspecta/Inspecto family. Search evidence is recorded in
 > `store/checklist.md`, item 1.
 
 ## Summary / short description (max 132)
 
-Same text as the manifest `description` (128 characters):
+Same text as the manifest `description` (130 characters):
 
 ```
-Free web dev toolkit: inspect and edit CSS, pick colors, swap fonts, measure, export elements, grab images and take screenshots.
+52 web dev tools in one sidebar: CSS inspector, colors, fonts, ruler, responsive view, SEO, API tester, cookies, scraper and more.
 ```
 
 ## Category and language
@@ -30,7 +30,7 @@ Free web dev toolkit: inspect and edit CSS, pick colors, swap fonts, measure, ex
 ## Detailed description
 
 ```
-Pagewright puts a set of design and front-end tools in a sidebar on the page you're working on. Inspect a button's CSS, change it, measure the gap next to it, grab its color and export it, without opening DevTools.
+Inspectr puts a set of design and front-end tools in a sidebar on the page you're working on. Inspect a button's CSS, change it, measure the gap next to it, grab its color and export it, without opening DevTools.
 
 Everything runs in your browser. There's no account, no server and no tracking.
 
@@ -59,16 +59,33 @@ DIAGNOSTICS
 • Tech Stack: spots common frameworks and services such as React, Next.js, Vue, Angular, jQuery, WordPress, Shopify, Tailwind CSS, Bootstrap, Google Analytics and Stripe.
 • SEO Meta: title, meta description, canonical URL, a search-result preview and the heading outline.
 • A11y Audit (accessibility check): flags low color contrast (WCAG AA), images without alt text, buttons and links without an accessible name, form fields without labels, skipped heading levels, duplicate ids, a missing page language and blocked zoom.
+• Page Speed: Core Web Vitals (LCP, CLS, INP), load timings, the largest resources and DOM size.
+• Social Preview: how the page looks when shared on Google, X, Facebook, LinkedIn and others, with checks on the share image.
+• Broken Link Checker and Redirect Path: status codes for every link on the page, and every hop of a redirect chain.
+• Email Finder: the email addresses, phone numbers and social profiles published on the page.
+
+DEVELOPER
+• API Tester: send HTTP requests and read the response, headers and timings; copy them as cURL or fetch().
+• Cookie Editor, Storage Inspector: view and edit the current site's cookies, localStorage, sessionStorage and IndexedDB.
+• Code Injection: your own CSS, HTML and JavaScript snippets on the sites you choose.
+• Layout Tools, Page Toggles, JSON Formatter, Encoder / Decoder (Base64, URL, HTML, hashes, JWT), Regex Tester.
+
+DESIGN AND CONTENT
+• Dark Mode, Vision Simulator (color blindness and low vision), Grid Overlay, Pattern Background, Google Fonts previews, and Design Prompt (the page's colors, type and spacing as a design brief).
+• Table Capture and Web Scraper (CSV, Excel, JSON), Page to Markdown, Reader Mode, Save as PDF, Picture-in-Picture.
+
+UTILITIES
+• QR Code, Form Filler (test data), UTM Builder, Todo Tasks and Sticky Notes for the sites you work on, Tab Manager, Open Multiple URLs and Clear Browsing Data.
 
 WORKS THE WAY YOU DO
 • The sidebar stays out of the way until you ask for it: open it from the toolbar button, with Ctrl+Shift+E (Cmd+Shift+E on Mac), or turn on Auto-show in Settings to have it on every page.
 • Command palette (Alt+Shift+K) to jump to any tool by name.
 • Collapse or expand the sidebar; the choice is remembered.
 • Dock the sidebar on the left or right; the choice is remembered.
-• The sidebar lives in a Shadow DOM, so it doesn't pick up or change the page's styles.
+• The sidebar lives in a closed Shadow DOM, so it doesn't pick up or change the page's styles, and the page's scripts can't read or press anything in it.
 
 PRIVACY
-Pagewright has no server and collects nothing. Your preferences stay in Chrome's local storage on your device. A few tools reach a third party only when you use them: Font Changer loads fonts from Google Fonts, and "Export to CodePen" sends the selected element's code to CodePen. Full policy: https://github.com/fineanmol/Super-WebDev-Pro/blob/main/PRIVACY.md
+Inspectr has no server and collects nothing. Your preferences, and what you create with the tools (notes, tasks, snippets, API requests), stay in Chrome's local storage on your device. Some tools make requests only when you use them: Font Changer and Google Fonts load fonts from Google Fonts, "Export to CodePen" sends the selected element's code to CodePen, and API Tester, Broken Link Checker, Redirect Path and Social Preview request the addresses you test. Full policy: https://github.com/fineanmol/Super-WebDev-Pro/blob/main/PRIVACY.md
 
 Open source under the MIT License: https://github.com/fineanmol/Super-WebDev-Pro
 ```
@@ -83,7 +100,7 @@ Notes on the copy:
 ## Single purpose (Privacy practices tab)
 
 ```
-Pagewright helps web developers and designers inspect, measure and temporarily adjust the design of the web page they are viewing. Every tool (CSS inspection and editing, colors, fonts, measuring, layout outlines, element export, image extraction, screenshots and page diagnostics) serves that one purpose and works only on the current page.
+Inspectr is a toolkit for web developers and designers working on websites: it lets them inspect, measure, test, debug and temporarily adjust the web page they are viewing. Every tool (CSS inspection and editing, colors and fonts, measuring and layout overlays, element and data export, screenshots, SEO, accessibility and performance checks, HTTP and cookie/storage debugging, and small developer utilities such as an encoder, regex tester, form filler and notes for the site being worked on) serves that one purpose.
 ```
 
 ## Permission justifications (Privacy practices tab)
@@ -103,19 +120,51 @@ Used with chrome.scripting.executeScript to add the extension's own bundled cont
 **storage**
 
 ```
-Stores the user's preferences locally (whether the sidebar is on, whether it shows automatically on every page, whether it was left collapsed, which side it is docked to, tool settings such as color format and auto-copy, and the last few colors picked with the Color Picker) with chrome.storage.local. Nothing is synced or sent off the device.
+Stores the user's preferences and the content they create with the tools locally with chrome.storage.local: sidebar state and layout, tool settings and each tool's last options, the last few picked colors, and user-created items (Todo Tasks, Sticky Notes, Form Filler profiles, UTM presets, Web Scraper recipes, Code Injection snippets, Dark Mode sites, API Tester draft and history, saved Tab Manager sessions). Nothing is synced or sent off the device.
 ```
 
 **downloads**
 
 ```
-Saves files the user explicitly asks to download: images from the Extract Images tool and screenshots. Files go into a "Pagewright" folder in the user's Downloads directory. Only http(s), blob: and data:image URLs with image or text file types are accepted.
+Saves files the user explicitly asks to download: images from the Extract Images tool, screenshots and Design Prompt text briefs. Files go into an "Inspectr" folder in the user's Downloads directory. Only http(s), blob: and data:image URLs with image or text file types (and data: URLs for .md, .css, .txt and .json briefs) are accepted.
 ```
 
 **declarativeNetRequestWithHostAccess**
 
 ```
-Used only by the Responsive Viewer, which shows the current page side by side at several device sizes inside iframes. Many sites send X-Frame-Options or a Content-Security-Policy frame-ancestors directive, which makes those preview frames blank. When the user opens the viewer, the service worker adds one session rule that removes the X-Frame-Options and Content-Security-Policy response headers, limited to sub_frame requests, to the tab where the viewer is open (tabIds), and to the current page's own origin. The rule is deleted when the viewer closes, when the tab navigates or closes, and stale rules are cleaned up when the service worker starts. The top-level page and all other tabs are never affected. No request is blocked, redirected or read, and nothing is recorded or sent anywhere.
+Used by two tools. (1) The Responsive Viewer, which shows the current page side by side at several device sizes inside iframes. Many sites send X-Frame-Options or a Content-Security-Policy frame-ancestors directive, which makes those preview frames blank. When the user opens the viewer, the service worker adds one session rule that removes the X-Frame-Options and Content-Security-Policy response headers, limited to sub_frame requests, to the tab where the viewer is open (tabIds), and to the current page's own origin. The rule is deleted when the viewer closes, when the tab navigates or closes, and stale rules are cleaned up when the service worker starts. The top-level page and all other tabs are never affected. (2) Redirect Path, which shows each hop of a redirect chain: while a trace runs, the service worker adds short-lived session rules limited to its own requests (tabIds: [-1], never a tab's requests) that remove the Location header from the traced URL's response and redirect the follow-up request to a data: URL, so the status code and target of each hop can be read. The rules are removed when the trace ends and on service worker start. Nothing is recorded or sent anywhere.
+```
+
+## Optional permissions (requested at runtime, not at install)
+
+Declared under `optional_permissions` in the manifest. None is granted at install time. Each one is
+requested with `chrome.permissions.request` only when the user opens the tool that needs it: the
+tool shows an "Allow access" panel, and the extension page `permissions.html` explains the
+permission and asks for it when the user clicks Allow. The user can remove it again on that page or
+at chrome://extensions.
+
+**cookies** (Cookie Editor)
+
+```
+Requested only when the user opens the Cookie Editor tool. Lets the user view, edit, add and delete the cookies of the site they are debugging (for example sessions and consent banners). Cookie values are shown only to the user and are never sent anywhere.
+```
+
+**tabs** (Tab Manager)
+
+```
+Requested only when the user opens the Tab Manager tool. Lets the tool list the titles and addresses of the user's open tabs so they can search, group, save and reopen them. The list stays on the device and is never sent anywhere.
+```
+
+**browsingData** (Clear Browsing Data)
+
+```
+Requested only when the user opens the Clear Browsing Data tool. Lets the tool clear the cache, cookies, storage or history of the current site when the user presses Clear, which web developers do constantly while testing. It removes data only; nothing is read or sent anywhere.
+```
+
+**userScripts** (Code Injection)
+
+```
+Requested only when the user opens the Code Injection tool. Runs the CSS and JavaScript snippets the user writes on the sites the user chooses, for prototyping and debugging. The code is written by the user and stored locally; the extension never downloads or runs remote code. Chrome additionally requires the user to turn on "Allow user scripts" for the extension.
 ```
 
 ## Remote code

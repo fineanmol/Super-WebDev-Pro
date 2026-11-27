@@ -23,7 +23,7 @@ window.addEventListener("keydown", handleGlobalKeydown);
 
 // In-page fallback shortcuts. They only act while the sidebar is on screen, so
 // pages with their own Ctrl/Cmd+Shift+E/P bindings (vscode.dev, github.dev,
-// Figma...) keep them whenever Pagewright is closed. Opening from a closed state
+// Figma...) keep them whenever Inspectr is closed. Opening from a closed state
 // goes through the browser-level commands in the manifest instead.
 document.addEventListener("keydown", (e) => {
   if (!(e.metaKey || e.ctrlKey) || !e.shiftKey || e.altKey) return;
@@ -90,6 +90,13 @@ chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
       sendResponse({ status: "success" });
     });
     return true;
+  }
+
+  // permissions.html granted what the active tool asked for: start it again.
+  if (req.action === "permission-granted") {
+    if (typeof req.tool === "string" && state.activeTool === req.tool) activateTool(req.tool);
+    sendResponse({ status: "success" });
+    return false;
   }
 
   if (req.action === "getActiveTool") {

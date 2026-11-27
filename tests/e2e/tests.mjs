@@ -5,7 +5,8 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   HOST, TOOL_IDS, btnId, sleep, hudState, pageState, activate, clickHud, closeDrawerX,
-  hover, clickAt, centerOf, clipboardText, assertClean, baselineOf, rgbDistance,
+  hover, clickAt, centerOf, clipboardText, assertClean, baselineOf, rgbDistance, popupTools,
+  LISTED_TOOL_IDS, getToolMeta,
 } from "./lib.mjs";
 
 const T = [];
@@ -55,7 +56,7 @@ test("hud-boot", async (t, env) => {
   await page.mouse.click(600, 760);
   for (const combo of ["Control+Shift+E", "Control+Shift+P"]) {
     const k = await shortcutHijacked(page, combo);
-    t.ok(k.reached && !k.prevented, `${combo} reaches the page untouched while Pagewright is closed (vscode.dev/github.dev keep their shortcuts)`);
+    t.ok(k.reached && !k.prevented, `${combo} reaches the page untouched while Inspectr is closed (vscode.dev/github.dev keep their shortcuts)`);
   }
   t.ok(!(await pageState(page)).hostPresent, "page-level shortcuts do not mount the sidebar");
   // Every browser command gets its suggested key (Chrome silently drops
@@ -92,8 +93,9 @@ test("hud-boot", async (t, env) => {
 // ---------------------------------------------------------------------------
 test("sidebar-and-toasts", async (t, env) => {
   const page = await env.openPage(t, env.url("index.html"));
-  // Sidebar groups follow the popup's grouping and order.
-  const popupOrder = Array.from(fs.readFileSync(path.join(env.repo, "popup.html"), "utf8").matchAll(/<button id="([a-z0-9-]+)" class="feature-button"/g)).map((m) => m[1]);
+  // Sidebar groups follow the popup's grouping and order (both render from
+  // the tool registry and the saved layout, so compare the live popup).
+  const popupOrder = (await popupTools(env, t)).map((x) => x.id);
   const sidebar = await page.evaluate(() => {
     const root = document.getElementById("super-webdev-hud-host").shadowRoot;
     const btns = Array.from(root.querySelectorAll(".sidebar-pinned .sidebar-btn"));
@@ -181,13 +183,13 @@ test("welcome-page", async (t, env) => {
 });
 
 // ---------------------------------------------------------------------------
-// The product is called Pagewright; the old name collided with a paid extension.
+// The product is called Inspectr; the old name collided with a paid extension.
 test("product-name", async (t, env) => {
   const m = await env.sw.evaluate(() => {
     const x = chrome.runtime.getManifest();
     return { name: x.name, short: x.short_name, title: x.action && x.action.default_title, cmds: Object.values(x.commands || {}).map((c) => c.description || "").join(" | ") };
   });
-  t.ok(/^Pagewright\b/.test(m.name) && m.short === "Pagewright" && m.title === "Pagewright", `manifest name/short_name/action title use Pagewright (${m.name} / ${m.short} / ${m.title})`);
+  t.ok(/^Inspectr\b/.test(m.name) && m.short === "Inspectr" && m.title === "Inspectr", `manifest name/short_name/action title use Inspectr (${m.name} / ${m.short} / ${m.title})`);
   t.ok(!/SuperDev/i.test(JSON.stringify(m)), `manifest has no old product name (${m.cmds})`);
   for (const file of ["popup.html", "welcome.html", "privacy-policy.html"]) {
     const p = await env.ctx.newPage();
@@ -197,7 +199,7 @@ test("product-name", async (t, env) => {
     await sleep(150);
     const title = await p.title();
     const txt = await p.locator("body").innerText();
-    t.ok(/Pagewright/.test(title) && /Pagewright/.test(txt), `${file} shows the Pagewright name (title "${title}")`);
+    t.ok(/Inspectr/.test(title) && /Inspectr/.test(txt), `${file} shows the Inspectr name (title "${title}")`);
     t.ok(!/SuperDev/i.test(title + "\n" + txt), `${file} has no old product name`);
     await p.close();
   }
@@ -781,6 +783,11 @@ test("page-outliner", async (t, env) => {
   const base = await baselineOf(page);
   const hs = await activate(page, "page-outliner");
   t.ok(hs.drawerVisible && /Outliner/.test(hs.drawerTitle), "drawer opens (Page Outliner)");
+  const opts = await page.locator(inHud("#outliner-color-select option")).evaluateAll((els) => els.map((o) => ({ v: o.value, t: o.textContent, sel: o.selected })));
+  const def = opts.find((o) => o.sel);
+  t.ok(def && def.v === "rgba(94, 234, 212, 0.65)" && /^Teal Accent \(Default\)$/.test(def.t), `default colour is labelled as the teal it draws (${def && def.t})`);
+  t.ok(!opts.some((o) => /purple|indigo/i.test(o.t)), `colour labels match their values (${opts.map((o) => o.t).join(", ")})`);
+  t.ok((await computed(page, "#card", "outlineColor")) === "rgba(94, 234, 212, 0.65)", "the default outline is the teal accent");
   t.ok((await computed(page, "#card", "outlineStyle")) === "dashed", "every element gets a dashed outline");
   await t.shot(page, "outlined");
   await page.locator(inHud("#outliner-color-select")).selectOption("rgba(110, 231, 168, 0.65)");
@@ -1005,14 +1012,14 @@ test("take-screenshot", async (t, env) => {
       const k = img.width / innerWidth;
       return Array.from(g.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data);
     }, [src, sb.x + sb.w / 2, sb.y + 20]);
-    t.warn(rgbDistance(px, [248, 250, 252]) < 30, `captured image excludes the Pagewright sidebar/drawer (pixel under sidebar is rgb(${px.slice(0, 3).join(",")}), page bg is rgb(248,250,252))`);
+    t.warn(rgbDistance(px, [248, 250, 252]) < 30, `captured image excludes the Inspectr sidebar/drawer (pixel under sidebar is rgb(${px.slice(0, 3).join(",")}), page bg is rgb(248,250,252))`);
   }
   const dl = await dlP;
   const dls = await env.downloads();
   const saveBtn = await page.locator(inHud("button")).filter({ hasText: /download|save/i }).count();
   t.ok(!!dl || dls.length > 0 || saveBtn > 0, "the screenshot can be saved (no download happened and the preview has only 'Close Preview')");
   const reqs = await env.sw.evaluate(() => self.__dlRequests || []);
-  t.ok(reqs.some((d) => /^Pagewright\/127\.0\.0\.1-\d{8}-\d{6}\.png$/.test(d.filename)), `download is named <host>-<yyyyMMdd-HHmmss>.png (${reqs.map((d) => d.filename).join(", ")})`);
+  t.ok(reqs.some((d) => /^Inspectr\/127\.0\.0\.1-\d{8}-\d{6}\.png$/.test(d.filename)), `download is named <host>-<yyyyMMdd-HHmmss>.png (${reqs.map((d) => d.filename).join(", ")})`);
   const close = page.locator(inHud("button")).filter({ hasText: "Close Preview" });
   if (await close.count()) { await close.click(); await sleep(200); }
   t.ok(!(await page.evaluate(() => !!document.getElementById("super-webdev-hud-host").shadowRoot.querySelector("img[src^='data:image/png']"))), "Close Preview removes the preview");
@@ -1337,7 +1344,7 @@ test("settings", async (t, env) => {
   let hs = await activate(page, "settings");
   t.ok(hs.settingsVisible, "settings modal opens");
   const about = await page.locator(inHud("#settings-content-pane")).innerText();
-  t.ok(/About Pagewright/.test(about), "About pane shown first");
+  t.ok(/About Inspectr/.test(about), "About pane shown first");
   const manifestVersion = JSON.parse(fs.readFileSync(path.join(env.repo, "manifest.json"), "utf8")).version;
   t.ok(about.includes(`Version ${manifestVersion}`), `About shows the manifest version (${manifestVersion})`);
   t.ok(!/unlocked|Free ·|license/i.test(about), "About has no leftover paid-tier wording");
@@ -1376,7 +1383,7 @@ test("settings", async (t, env) => {
   await assertClean(t, page, base, "after closing Settings");
   // Reopen and turn off from settings.
   await activate(page, "settings");
-  t.ok(/About Pagewright/.test(await page.locator(inHud("#settings-content-pane")).innerText()), "re-opening resets to About");
+  t.ok(/About Inspectr/.test(await page.locator(inHud("#settings-content-pane")).innerText()), "re-opening resets to About");
   await page.locator(inHud('.settings-nav-btn[data-tab="appearance"]')).click();
   await clickHud(page, "#settings-deactivate-btn", { wait: 500 });
   t.ok(!(await pageState(page)).hostPresent, "'Turn Off WebDev Pro' in settings removes the HUD");
@@ -1641,8 +1648,7 @@ test("tool-list-overflow", async (t, env) => {
 test("tool-names", async (t, env) => {
   // One name per tool: sidebar tooltip, popup, command palette, drawer title, toast.
   const page = await env.openPage(t, env.url("index.html"));
-  const popupHtml = fs.readFileSync(path.join(env.repo, "popup.html"), "utf8");
-  const popupNames = Object.fromEntries(Array.from(popupHtml.matchAll(/<button id="([a-z0-9-]+)" class="feature-button">[\s\S]*?<span>(?!<)([^<]+)<\/span>\s*<\/button>/g)).map((m) => [m[1], m[2].trim()]));
+  const popupNames = Object.fromEntries((await popupTools(env, t)).map((x) => [x.id, x.name]));
   const sidebarNames = await page.evaluate(() => {
     const root = document.getElementById("super-webdev-hud-host").shadowRoot;
     return Object.fromEntries(Array.from(root.querySelectorAll(".sidebar-pinned .sidebar-btn")).map((b) => [b.id.replace(/^sbtn-/, ""), { tip: b.querySelector(".sidebar-tip").textContent.trim(), title: b.title }]));
@@ -1711,6 +1717,85 @@ test("drawer-readability", async (t, env) => {
 });
 
 // ---------------------------------------------------------------------------
+test("drawer-min-text", async (t, env) => {
+  // Every tool's drawer text is at least 12px, and nothing in it is wider than
+  // the drawer. One fresh page per tool so tools cannot leak into each other.
+  const measure = (page) => page.evaluate(() => {
+    const root = document.getElementById("super-webdev-hud-host").shadowRoot;
+    const drawer = root.querySelector(".drawer-panel");
+    if (!drawer || getComputedStyle(drawer).display === "none") return null;
+    const dr = drawer.getBoundingClientRect();
+    const small = [];
+    let overflow = null;
+    const walk = document.createTreeWalker(drawer, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const el = n.parentElement;
+      if (!n.data.trim() || !el || el.closest("style, script")) continue;
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      if (!r.width || !r.height || cs.visibility === "hidden") continue;
+      // Page-content previews reproduce the page's own sizes on purpose.
+      if (el.closest(".seo-preview-box, .lf-scale-row, .font-sample")) continue;
+      const fs = parseFloat(cs.fontSize);
+      if (fs < 12) small.push(`${el.tagName.toLowerCase()}.${String(el.className).split(" ")[0]} ${fs}px "${n.data.trim().slice(0, 24)}"`);
+    }
+    for (const el of drawer.querySelectorAll(".font-card, .swatch-card, .audit-card")) {
+      const r = el.getBoundingClientRect();
+      if (r.width && r.right > dr.right + 1 && !overflow) overflow = `${el.className} ends at ${Math.round(r.right)} > drawer ${Math.round(dr.right)}`;
+    }
+    return { small, overflow };
+  });
+  const problems = [];
+  const overflows = [];
+  for (const tool of LISTED_TOOL_IDS) {
+    const meta = getToolMeta(tool);
+    if (meta.permissions && meta.permissions.length) continue; // gated behind a permission page
+    const page = await env.openPage(t, env.url("index.html"));
+    if (tool === "list-fonts") {
+      // A long system font stack, as GitHub uses, must not widen the cards.
+      await page.evaluate(() => {
+        const p = document.createElement("p");
+        p.textContent = "Monospace stack sample";
+        p.style.fontFamily = 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace';
+        document.body.appendChild(p);
+      });
+    }
+    await activate(page, tool);
+    await sleep(tool === "extract-images" || tool === "color-palette" ? 600 : 250);
+    const m = await measure(page);
+    if (m) {
+      if (m.small.length) problems.push(`${tool}: ${m.small.length} below 12px, e.g. ${m.small.slice(0, 2).join("; ")}`);
+      if (m.overflow) overflows.push(`${tool}: ${m.overflow}`);
+    }
+    await page.keyboard.press("Escape").catch(() => {});
+    await page.close().catch(() => {});
+  }
+  t.ok(problems.length === 0, `every tool's drawer text is at least 12px${problems.length ? " (" + problems.slice(0, 8).join(" | ") + ")" : ""}`);
+  t.ok(overflows.length === 0, `no card is wider than the drawer${overflows.length ? " (" + overflows.join(" | ") + ")" : ""}`);
+
+  // Sidebar category labels: 12px and the whole label fits its button.
+  const page = await env.openPage(t, env.url("index.html"));
+  const cats = await page.evaluate(() => {
+    const root = document.getElementById("super-webdev-hud-host").shadowRoot;
+    return Array.from(root.querySelectorAll(".sidebar-cat")).map((b) => {
+      const span = b.querySelector("span");
+      const br = b.getBoundingClientRect();
+      const sr = span.getBoundingClientRect();
+      // The label must fit its button, and the button the tool list (which
+      // clips sideways), so nothing is cut off and no sideways scroll appears.
+      const lr = b.closest(".sidebar-pinned").getBoundingClientRect();
+      return { label: span.textContent, size: parseFloat(getComputedStyle(b).fontSize), fits: sr.left >= br.left - 0.5 && sr.right <= br.right + 0.5 && br.left >= lr.left - 0.5 && br.right <= lr.right + 0.5 };
+    });
+  });
+  t.ok(cats.length >= 5, `sidebar shows category labels (${cats.length})`);
+  const badCats = cats.filter((c) => c.size < 12 || !c.fits);
+  const sideways = await page.evaluate(() => { const l = document.getElementById("super-webdev-hud-host").shadowRoot.querySelector(".sidebar-pinned"); return l.scrollWidth - l.clientWidth; });
+  t.ok(sideways <= 0, `the tool list does not scroll sideways (${sideways}px)`);
+  t.ok(badCats.length === 0, `sidebar category labels are at least 12px and fit their button${badCats.length ? " (" + badCats.map((c) => `${c.label} ${c.size}px${c.fits ? "" : " clipped"}`).join(", ") + ")" : ""}`);
+  await t.shot(page, "sidebar-labels");
+});
+
+// ---------------------------------------------------------------------------
 test("page-state-preserved", async (t, env) => {
   // Turning a tool off must not reset page state the extension never set.
   const page = await env.openPage(t, env.url("index.html"));
@@ -1740,6 +1825,31 @@ test("page-state-preserved", async (t, env) => {
 });
 
 // ---------------------------------------------------------------------------
+test("dock-swap", async (t, env) => {
+  // Switching the dock side with a tool open: the panel moves with the toolbar
+  // and nothing is left showing on the old side.
+  const page = await env.openPage(t, env.url("index.html"));
+  await activate(page, "css-inspector");
+  await hover(page, "#card");
+  t.ok((await hudState(page)).tooltipVisible, "inspector tooltip shows while hovering a card");
+  await clickHud(page, "#sbtn-settings-position", { wait: 120 });
+  let hs = await hudState(page);
+  t.ok(/sidebar-left/.test(hs.sidebarClasses) && hs.sidebarRect.x < 100, "toolbar moves to the left edge");
+  t.ok(hs.drawerVisible, "the open tool panel stays open after switching sides");
+  t.ok(hs.drawerRect && hs.drawerRect.x < 200, `the panel sits next to the toolbar on the left (x=${hs.drawerRect && Math.round(hs.drawerRect.x)})`);
+  t.ok(!hs.tooltipVisible && !hs.highlightVisible, "no hover tooltip or highlight is left on the right side");
+  await t.shot(page, "docked-left");
+  // A real mouse move brings hover inspection back. (#card is now under the
+  // panel on the left, so hover the right-hand card.)
+  await hover(page, "#promo");
+  hs = await hudState(page);
+  t.ok(hs.tooltipVisible, "hover inspection resumes once the mouse moves");
+  await clickHud(page, "#sbtn-settings-position", { wait: 120 });
+  hs = await hudState(page);
+  t.ok(/sidebar-right/.test(hs.sidebarClasses) && hs.drawerVisible && hs.drawerRect.x > 600, "switching back moves toolbar and panel to the right together");
+  t.ok(!hs.tooltipVisible, "no tooltip is left on the left side");
+});
+
 test("power-off-persistence", async (t, env) => {
   // Power-off matters for users who chose to show the sidebar on every page.
   await env.sw.evaluate(() => new Promise((r) => chrome.storage.local.set({ autoShowSidebar: true }, r)));

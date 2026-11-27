@@ -1,11 +1,18 @@
-// Shared helpers for the Pagewright end-to-end harness.
+// Shared helpers for the Inspectr end-to-end harness.
 // Everything here drives the extension the way a user would: real mouse
 // moves/clicks on page elements, clicks on buttons inside the HUD shadow root,
 // keyboard shortcuts. Assertions read what the user would see.
 import fs from "node:fs";
 import path from "node:path";
+import { TOOL_CATALOG, LISTED_TOOLS, getToolMeta } from "../../src/core/tool-catalog.js";
 
 export const HOST = "#super-webdev-hud-host";
+
+// Every tool in the registry (tool-catalog.js), and the ones a group owns.
+export const ALL_TOOL_IDS = TOOL_CATALOG.map((t) => t.id);
+export const LISTED_TOOL_IDS = LISTED_TOOLS.map((t) => t.id);
+export const toolsOfGroup = (group) => TOOL_CATALOG.filter((t) => t.group === group).map((t) => t.id);
+export { getToolMeta };
 
 export const TOOL_IDS = [
   "css-inspector", "live-text-editor", "export-element", "image-replacer",
@@ -244,9 +251,75 @@ export async function clickHud(page, innerSelector, opts = {}) {
   await sleep(opts.wait ?? 350);
 }
 
+// Tools outside Favorites sit in collapsible category groups: open the group
+// (by clicking its header, as a user would) before clicking the tool.
+export async function revealTool(page, tool) {
+  const category = await page.evaluate((id) => {
+    const root = document.getElementById("super-webdev-hud-host").shadowRoot;
+    const b = root.getElementById(id);
+    return b && b.classList.contains("collapsed-item") ? b.dataset.section : null;
+  }, btnId(tool));
+  if (category) await clickHud(page, `.sidebar-cat[data-category="${category}"]`, { wait: 250 });
+}
+
 export async function activate(page, tool) {
+  await revealTool(page, tool);
   await clickHud(page, `#${btnId(tool)}`, { wait: 450 });
   return hudState(page);
+}
+
+// The popup's tool buttons in display order ({ id, name }). The popup renders
+// from the tool catalog and the saved layout, so read the live page.
+export async function popupTools(env, t = null) {
+  const p = await env.ctx.newPage();
+  if (t) {
+    t.pages.push(p);
+    p.on("pageerror", (e) => t.errors.push({ kind: "exception", world: "popup", url: p.url(), text: e.message }));
+  }
+  await p.goto(`chrome-extension://${env.extId}/popup.html`);
+  await p.waitForSelector(".feature-button", { timeout: 4000 });
+  await sleep(200);
+  const tools = await p.locator(".feature-button").evaluateAll((els) => els.map((e) => ({ id: e.id, name: (e.querySelector(".name") || e).textContent.trim() })));
+  await p.close();
+  return tools;
+}
+
+// Run a tool from the command palette (Ctrl+Shift+P, type its name, Enter).
+export async function activateViaPalette(page, tool) {
+  const name = getToolMeta(tool).name;
+  await page.mouse.click(5, 5);
+  await page.keyboard.press("Control+Shift+P");
+  await sleep(250);
+  await page.locator(`${HOST} #cmd-search-input`).fill(name);
+  await sleep(150);
+  const first = await page.locator(`${HOST} .cmd-item`).first().getAttribute("data-id");
+  await page.locator(`${HOST} #cmd-search-input`).press("Enter");
+  await sleep(450);
+  return { first, hs: await hudState(page) };
+}
+
+// Smoke test for a registry tool: it opens from its sidebar button and from
+// the command palette, the drawer shows its name, the button lights up, the
+// toast names it, and Escape turns it off. expectText checks the drawer body.
+export async function toolSmoke(t, env, tool, { expectText = null, page = null } = {}) {
+  const name = getToolMeta(tool).name;
+  page = page || await env.openPage(t, env.url("index.html"));
+  let hs = await activate(page, tool);
+  t.ok(hs.drawerVisible && hs.drawerTitle === name, `${tool}: sidebar button opens a drawer titled "${name}" (got "${hs.drawerTitle}")`);
+  t.ok(hs.activeBtns.join() === tool, `${tool}: its sidebar button is marked active (${hs.activeBtns.join() || "none"})`);
+  t.ok(hs.toastText === `${name} on`, `${tool}: toast "${name} on" ("${hs.toastText}")`);
+  if (expectText) t.ok(expectText.test(hs.drawerText), `${tool}: drawer shows ${expectText}`);
+  await t.shot(page, "drawer");
+  await page.keyboard.press("Escape");
+  await sleep(250);
+  hs = await hudState(page);
+  t.ok(hs.activeBtns.length === 0 && !hs.drawerVisible, `${tool}: Escape turns it off`);
+  const viaPalette = await activateViaPalette(page, tool);
+  t.ok(viaPalette.first === tool, `${tool}: palette search for "${name}" lists it first (got ${viaPalette.first})`);
+  t.ok(viaPalette.hs.drawerVisible && viaPalette.hs.drawerTitle === name && viaPalette.hs.activeBtns.join() === tool, `${tool}: opens from the command palette`);
+  await page.keyboard.press("Escape");
+  await sleep(200);
+  return page;
 }
 
 export async function closeDrawerX(page) {
