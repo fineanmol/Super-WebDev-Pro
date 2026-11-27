@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Tech signatures fixture</title>
+  <meta name="generator" content="WordPress 6.4.2">
+  <link rel="icon" href="/img/favicon.png">
+  <style>
+    /* Tailwind-style custom properties: the real Tailwind signal. */
+    *, ::before, ::after { --tw-ring-offset-width: 0px; --tw-shadow: 0 0 #0000; }
+    /* Regression: on @position-try rules (GitHub ships them) style.length is
+       non-zero but style[i] is undefined, which used to crash Tech Stack. */
+    @position-try --sdp-below { top: anchor(bottom); left: anchor(left); margin: 0; width: auto; }
+  </style>
+</head>
+<body>
+  <!-- Loose class names that must NOT trigger Bootstrap / Vue / React. -->
+  <div class="btn-primary grid-cols-3 flex items-center react-like vue-ish">Classes only</div>
+  <app-root ng-version="17.3.1"><p>Angular app</p></app-root>
+  <p>&lt;img src=x onerror=alert(1)&gt;</p>
+</body>
+</html>

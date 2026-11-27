@@ -1,16 +1,15 @@
 {
-  "name": "superdev-pro",
+  "name": "pagewright",
   "version": "1.0.0",
   "private": true,
   "scripts": {
     "build": "esbuild src/content.js --bundle --outfile=dist/content.js",
     "watch": "esbuild src/content.js --bundle --outfile=dist/content.js --watch",
-    "package": "npm run build && rm -f superdev-pro.zip && zip -r superdev-pro.zip manifest.json background.js popup.html popup.js styles.css privacy-policy.html dist assets"
-  },
-  "dependencies": {
-    "jsdom": "^29.1.1"
+    "package": "npm run build && rm -f pagewright.zip && zip -r -X -q pagewright.zip manifest.json background.js popup.html popup.js styles.css welcome.html welcome.js privacy-policy.html dist/content.js assets -x \"*.DS_Store\" \"*/.*\" && unzip -l pagewright.zip",
+    "test:e2e": "npm run build && node tests/e2e/run.mjs"
   },
   "devDependencies": {
-    "esbuild": "^0.28.0"
+    "esbuild": "^0.28.0",
+    "playwright": "1.63.0"
   }
 }

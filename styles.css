@@ -523,3 +523,159 @@ body {
   50% { transform: scale(1.1); }
   100% { transform: scale(1); }
 }
+
+.status-msg.info {
+  display: block;
+  background-color: rgba(184, 163, 252, 0.12);
+  border: 1px solid rgba(184, 163, 252, 0.2);
+  color: var(--accent-purple);
+}
+
+/* Popup footer */
+.footer.footer-stacked {
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+  text-align: center;
+  border-top: none;
+  padding: 0 16px 12px;
+}
+
+.footer-tip {
+  font-size: 10px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.footer-tip kbd {
+  font-family: inherit;
+  font-size: 10px;
+  padding: 1px 5px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+}
+
+.footer-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--border-color);
+  padding-top: 8px;
+}
+
+.footer-links {
+  display: flex;
+  gap: 12px;
+}
+
+.feature-button:disabled,
+.feature-button:disabled:hover {
+  background: var(--bg-card);
+  border-color: var(--border-color);
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.feature-button:disabled:hover::before {
+  opacity: 0;
+}
+
+/* Compact popup layout. Chrome caps extension popups at 600px tall, so the
+   whole tool grid and the footer must fit without scrolling: four tiles per
+   row, icon above the label. */
+.container {
+  padding: 12px 14px 8px;
+  gap: 10px;
+}
+
+.header {
+  padding-bottom: 10px;
+}
+
+.category-section {
+  margin-bottom: 10px;
+}
+
+.category-section:last-child {
+  margin-bottom: 0;
+}
+
+.category-title {
+  margin: 0 0 6px;
+  font-size: 10px;
+}
+
+.features-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.feature-button {
+  flex-direction: column;
+  justify-content: flex-start;
+  text-align: center;
+  gap: 4px;
+  padding: 8px 4px 7px;
+  min-height: 62px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.feature-button:hover {
+  transform: translateY(-1px);
+}
+
+.feature-button > span:last-child {
+  overflow-wrap: anywhere;
+}
+
+.feature-button .icon {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.footer.footer-stacked {
+  margin-top: 0;
+  padding: 0 14px 10px;
+}
+
+/* Primary action: open the sidebar on the current page. */
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 9px;
+  background: var(--accent-gradient);
+  color: #0c0c0e;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(99, 102, 241, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.primary-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.45);
+}
+
+.primary-button:focus-visible {
+  outline: 2px solid var(--accent-purple);
+  outline-offset: 2px;
+}
+
+.primary-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}

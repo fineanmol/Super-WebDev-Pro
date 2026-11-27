@@ -1,11 +1,17 @@
 import { state } from '../state.js';
-import { activateTool, deactivateCurrentTool, openCommandPalette } from '../core/tool-manager.js';
-import { openDrawer, closeDrawer, showPremiumLockedDrawer } from './drawer.js';
+import { activateTool, deactivateCurrentTool, openCommandPalette, closeCommandPalette } from '../core/tool-manager.js';
+import { closeDrawer, onDrawerCloseClick } from './drawer.js';
 import { openDashboardDrawer } from '../features/dashboard.js';
-import { showToast } from './toast.js';
+import { showToast, clearToastTimer } from './toast.js';
 
-export   function ensureHUD() {
-    if (state.hostEl) return;
+// Returns true when the HUD exists (or was just created). Documents that are
+// not HTML (standalone SVG, XML) get no HUD and every caller bails out.
+// { collapsed: true } mounts it with only the edge tab showing (used when the
+// sidebar auto-shows and the user had collapsed it last time).
+export   function ensureHUD({ collapsed = false } = {}) {
+    if (state.hostEl) return true;
+    const root = document.documentElement;
+    if (!root || !(root instanceof HTMLElement)) return false;
 
     state.hostEl = document.createElement("div");
     state.hostEl.id = "super-webdev-hud-host";
@@ -15,7 +21,11 @@ export   function ensureHUD() {
     state.hostEl.style.width = "0";
     state.hostEl.style.height = "0";
     state.hostEl.style.zIndex = "2147483647";
-    document.body.appendChild(state.hostEl);
+    // Mount on <html>, not <body>: a transformed/filtered <body> would become
+    // the containing block for our position:fixed UI, and some documents have
+    // no <body> at all. It also keeps the HUD out of the Text Editor's
+    // contentEditable <body>.
+    root.appendChild(state.hostEl);
 
     state.shadowRoot = state.hostEl.attachShadow({ mode: "open" });
 
@@ -41,7 +51,7 @@ export   function ensureHUD() {
     `;
     state.shadowRoot.appendChild(svgFilters);
 
-    // CSS Styling sheet inside the shadow root (SuperDev Pro Styling Clone)
+    // CSS Styling sheet inside the shadow root
     const style = document.createElement("style");
     style.textContent = `
       :host {
@@ -59,6 +69,7 @@ export   function ensureHUD() {
         
         --glass-tint: #1212189e;
         --glass-tint-strong: #1c1c24c7;
+        --drawer-bg: #17171deb;
         --glass-sheen: linear-gradient(160deg, #ffffff38 0%, #ffffff0a 38%, #fff0 60%, #ffffff0f 100%);
         --glass-edge: 1px solid #ffffff24;
         --glass-spec-top: inset 0 1px 0 #ffffff52;
@@ -170,24 +181,114 @@ export   function ensureHUD() {
         pointer-events: none;
       }
 
-      /* Pinned Scrollable Middle section */
+      /* Pinned Scrollable Middle section. When the tools do not all fit, the
+         list shows a thin scrollbar, fades the clipped edge and offers
+         chevron buttons, so it is obvious that more tools exist. */
+      .sidebar-scroll-wrap {
+        flex: auto;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
       .sidebar-pinned {
-        scrollbar-width: none;
         flex-direction: column;
         flex: auto;
-        gap: 6px;
+        gap: 4px;
         min-width: 0;
         min-height: 0;
         display: flex;
         overflow: hidden auto;
-        -webkit-mask-image: linear-gradient(#0000 0, #000 10px calc(100% - 10px), #0000 100%);
-        mask-image: linear-gradient(#0000 0, #000 10px calc(100% - 10px), #0000 100%);
+        overscroll-behavior: contain;
+        /* Snap whole buttons into view so the first visible icon is never
+           half-hidden under the header when the list scrolls. */
+        scroll-snap-type: y mandatory;
+        scroll-padding-block: 4px;
+        padding-block: 4px;
         width: 100%;
         align-items: center;
       }
-      
-      .sidebar-pinned::-webkit-scrollbar {
+
+      .sidebar-pinned > .sidebar-btn {
+        scroll-snap-align: start;
+      }
+
+      /* Fade only the edge that hides more tools. */
+      .sidebar-pinned.fade-top {
+        -webkit-mask-image: linear-gradient(#0000 0, #000 22px, #000 100%);
+        mask-image: linear-gradient(#0000 0, #000 22px, #000 100%);
+      }
+      .sidebar-pinned.fade-bottom {
+        -webkit-mask-image: linear-gradient(#000 0, #000 calc(100% - 22px), #0000 100%);
+        mask-image: linear-gradient(#000 0, #000 calc(100% - 22px), #0000 100%);
+      }
+      .sidebar-pinned.fade-top.fade-bottom {
+        -webkit-mask-image: linear-gradient(#0000 0, #000 22px, #000 calc(100% - 22px), #0000 100%);
+        mask-image: linear-gradient(#0000 0, #000 22px, #000 calc(100% - 22px), #0000 100%);
+      }
+
+      /* Thin, always-visible scroll indicator while the list overflows. A
+         drawn rail rather than the native scrollbar, which some setups hide
+         (overlay scrollbars, --hide-scrollbars) and which would eat into the
+         narrow sidebar. */
+      .sidebar-pinned { scrollbar-width: none; }
+      .sidebar-pinned::-webkit-scrollbar { display: none; }
+      .sidebar-scroll-rail {
         display: none;
+        position: absolute;
+        right: 0;
+        width: 3px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.10);
+        pointer-events: none;
+      }
+      .sidebar-scroll-wrap.overflowing .sidebar-scroll-rail { display: block; }
+      .sidebar-scroll-thumb {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.55);
+      }
+
+      .sidebar-scroll-btn {
+        display: none;
+        flex-shrink: 0;
+        width: 36px;
+        height: 16px;
+        padding: 0;
+        border: none;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text-primary);
+        cursor: pointer;
+        align-items: center;
+        justify-content: center;
+        transition: background var(--t), opacity var(--t);
+      }
+      .sidebar-scroll-btn:hover { background: rgba(255, 255, 255, 0.18); }
+      .sidebar-scroll-wrap.overflowing .sidebar-scroll-btn { display: flex; }
+      .sidebar-scroll-btn[disabled] { opacity: 0.25; cursor: default; }
+      .sidebar-scroll-btn[disabled]:hover { background: rgba(255, 255, 255, 0.08); }
+      .sidebar-scroll-up { margin-bottom: 2px; }
+      .sidebar-scroll-down { margin-top: 2px; }
+
+      /* Short windows: tighter buttons so more tools fit without scrolling.
+         (Selectors are qualified with .sidebar-panel so they win over the
+         base .sidebar-btn rule declared further down.) */
+      @media (max-height: 900px) {
+        .sidebar-panel.sidebar-panel { gap: 2px; padding: 6px 5px; }
+        .sidebar-panel .sidebar-pinned { gap: 2px; }
+        .sidebar-panel .sidebar-btn { width: 36px; height: 36px; }
+        .sidebar-panel .sidebar-divider { margin: 2px 0; }
+      }
+      @media (max-height: 720px) {
+        .sidebar-panel.sidebar-panel { padding: 5px 4px; border-radius: 24px; }
+        .sidebar-panel .sidebar-pinned { gap: 1px; }
+        .sidebar-panel .sidebar-btn { width: 32px; height: 32px; }
+        .sidebar-panel .sidebar-divider { margin: 1px 0; }
       }
 
       /* Sidebar Buttons styling with liquid hover */
@@ -351,10 +452,14 @@ export   function ensureHUD() {
 
       /* 3. Panel Drawer Container */
       .drawer-panel {
+        /* Help text must stay readable over light pages too: a near-opaque
+           panel and a lighter secondary text colour keep WCAG AA contrast
+           (>= 4.5:1) whatever is behind the glass. */
+        --text-secondary: #b9b9c4;
         position: fixed;
         width: var(--panel-w);
         height: calc(100vh - 32px);
-        background: var(--glass-tint-strong);
+        background: var(--drawer-bg);
         -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
         backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
         border: var(--glass-edge);
@@ -430,7 +535,7 @@ export   function ensureHUD() {
       }
 
       .drawer-subtitle {
-        font-size: 11px;
+        font-size: 12px;
         color: var(--text-secondary);
         margin-top: 4px;
       }
@@ -455,6 +560,15 @@ export   function ensureHUD() {
         flex: 1;
         padding: 20px;
         overflow-y: auto;
+      }
+
+      /* Help and hint text in tool panels: at least 12px. Several tools write
+         it with inline styles, so match those too. */
+      .drawer-content .sdp-muted,
+      .drawer-content p[style*="--text-secondary"],
+      .drawer-content [style*="var(--text-secondary)"]:is([style*="font-size: 9"], [style*="font-size:9"], [style*="font-size: 10"], [style*="font-size:10"], [style*="font-size: 11px"], [style*="font-size:11px"]) {
+        font-size: 12px !important;
+        line-height: 1.45;
       }
 
       /* Highlight Overlays */
@@ -754,6 +868,17 @@ export   function ensureHUD() {
         gap: 8px;
       }
 
+      .hud-toast-icon {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent-emerald, #34d399);
+        flex-shrink: 0;
+      }
+      .hud-toast[data-kind="off"] .hud-toast-icon { background: #94a3b8; }
+      .hud-toast[data-kind="error"] { border-color: var(--accent-rose, #fb7185); }
+      .hud-toast[data-kind="error"] .hud-toast-icon { background: var(--accent-rose, #fb7185); }
+
       .hud-toast.visible {
         opacity: 1;
         transform: translateX(-50%) translateY(0);
@@ -779,7 +904,7 @@ export   function ensureHUD() {
       }
 
       .audit-card-desc {
-        font-size: 11px;
+        font-size: 12px;
         color: var(--text-secondary);
         line-height: 1.4;
       }
@@ -1524,6 +1649,136 @@ export   function ensureHUD() {
         max-width: 180px;
         overflow: hidden;
       }
+
+      /* Keyboard focus must stay visible even where inputs drop the outline. */
+      button:focus-visible, select:focus-visible, input:focus-visible,
+      textarea:focus-visible, [tabindex]:focus-visible, .cmd-input:focus-visible {
+        outline: 2px solid var(--accent-purple) !important;
+        outline-offset: 2px;
+      }
+
+      /* Shared controls for the measure, colour, type, a11y and stack tools */
+      .sdp-seg {
+        display: flex;
+        gap: 2px;
+        padding: 2px;
+        background: rgba(0, 0, 0, 0.25);
+        border-radius: 8px;
+        margin-bottom: 10px;
+      }
+      .sdp-seg button {
+        flex: 1;
+        background: none;
+        border: 0;
+        border-radius: 6px;
+        padding: 6px 4px;
+        color: var(--text-secondary);
+        font-size: 11px; font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+      }
+      .sdp-seg button.active, .sdp-seg button[aria-pressed="true"], .sdp-seg button[aria-selected="true"] {
+        background: rgba(184, 163, 252, 0.22);
+        color: var(--text-primary);
+      }
+      .sdp-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .sdp-muted { font-size: 12px; color: var(--text-secondary); line-height: 1.45; }
+      .sdp-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .sdp-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        padding: 1px 6px;
+        border-radius: 8px;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text-primary);
+        white-space: nowrap;
+      }
+      .sdp-badge.pass { background: rgba(110, 231, 168, 0.16); color: #6ee7a8; }
+      .sdp-badge.fail { background: rgba(244, 114, 182, 0.18); color: #f9a8d4; }
+      .sdp-badge.warn { background: rgba(250, 204, 21, 0.16); color: #fde047; }
+      .sdp-mini-swatch {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        cursor: pointer;
+        padding: 0;
+        flex-shrink: 0;
+      }
+      .sdp-input {
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 6px;
+        color: var(--text-primary);
+        padding: 5px 8px;
+        font: 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+        min-width: 0;
+      }
+      .sdp-select {
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 6px;
+        color: var(--text-primary);
+        padding: 4px 6px;
+        font-size: 11px;
+        font-family: inherit;
+      }
+      .sdp-list-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 5px 6px;
+        border-radius: 6px;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .sdp-list-row:hover, .sdp-list-row:focus-visible { background: rgba(255, 255, 255, 0.06); }
+      details.sdp-section { margin-bottom: 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06); }
+      details.sdp-section > summary {
+        cursor: pointer;
+        padding: 8px 10px;
+        font-size: 12px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        list-style: none;
+      }
+      details.sdp-section > summary::-webkit-details-marker { display: none; }
+      details.sdp-section > summary::before { content: "▸"; color: var(--text-secondary); font-size: 10px; }
+      details.sdp-section[open] > summary::before { content: "▾"; }
+      details.sdp-section .sdp-section-body { padding: 0 8px 8px; }
+      .contrast-slot {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 6px;
+        border-radius: 8px;
+        border: 1px dashed rgba(255, 255, 255, 0.15);
+        cursor: pointer;
+      }
+      .contrast-slot.armed { border-color: var(--accent-purple); background: rgba(184, 163, 252, 0.08); }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
     `;
     state.shadowRoot.appendChild(style);
 
@@ -1537,19 +1792,28 @@ export   function ensureHUD() {
     // Render 3. SIDEBAR PANEL Dashboard (floating right)
     state.sidebarEl = document.createElement("div");
     state.sidebarEl.className = "sidebar-panel sidebar-right";
+    state.sidebarEl.setAttribute("role", "toolbar");
+    state.sidebarEl.setAttribute("aria-label", "Web developer tools");
+    state.sidebarEl.setAttribute("aria-orientation", "vertical");
     
     // Build buttons HTML
     state.sidebarEl.innerHTML = `
       <!-- Top header branding -->
-      <button class="sidebar-btn" id="sbtn-dashboard" title="SuperDev Pro">
+      <button class="sidebar-btn" id="sbtn-dashboard" title="Dashboard">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-        <div class="sidebar-tip">SuperDev Pro</div>
+        <div class="sidebar-tip">Dashboard</div>
       </button>
       
       <div class="sidebar-divider"></div>
       
       <!-- Pinned Tools scroll area -->
-      <div class="sidebar-pinned custom-scroll">
+      <div class="sidebar-scroll-wrap">
+      <button class="sidebar-scroll-btn sidebar-scroll-up" id="sbtn-scroll-up" type="button" aria-label="Scroll tools up" title="More tools above" tabindex="-1">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+      </button>
+      <div class="sidebar-scroll-rail" aria-hidden="true"><div class="sidebar-scroll-thumb"></div></div>
+      <div class="sidebar-pinned">
+        <!-- Inspect & edit (same grouping as the popup) -->
         <button class="sidebar-btn" id="sbtn-css-inspector" title="CSS Inspector">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
           <div class="sidebar-tip">CSS Inspector</div>
@@ -1557,6 +1821,24 @@ export   function ensureHUD() {
         <button class="sidebar-btn" id="sbtn-live-text-editor" title="Text Editor">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
           <div class="sidebar-tip">Text Editor</div>
+        </button>
+        <button class="sidebar-btn" id="sbtn-export-element" title="Export Element">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline><line x1="14" y1="4" x2="10" y2="20"></line></svg>
+          <div class="sidebar-tip">Export Element</div>
+        </button>
+        <button class="sidebar-btn" id="sbtn-image-replacer" title="Image Swap">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+          <div class="sidebar-tip">Image Swap</div>
+        </button>
+        <div class="sidebar-divider" aria-hidden="true"></div>
+        <!-- Colors & fonts (same grouping as the popup) -->
+        <button class="sidebar-btn" id="sbtn-color-picker" title="Color Picker">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 1-1h3l9-9"></path><path d="M3 21v-3l9-9"></path><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"></path></svg>
+          <div class="sidebar-tip">Color Picker</div>
+        </button>
+        <button class="sidebar-btn" id="sbtn-color-palette" title="Color Palette">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line></svg>
+          <div class="sidebar-tip">Color Palette</div>
         </button>
         <button class="sidebar-btn" id="sbtn-fonts-changer" title="Font Changer">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" y1="20" x2="15" y2="20"></line><line x1="12" y1="4" x2="12" y2="20"></line></svg>
@@ -1566,13 +1848,15 @@ export   function ensureHUD() {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
           <div class="sidebar-tip">List Fonts</div>
         </button>
-        <button class="sidebar-btn" id="sbtn-color-picker" title="Color Picker">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><circle cx="8.5" cy="10" r="1.5" fill="currentColor"/><circle cx="12" cy="10" r="1.5" fill="currentColor"/><circle cx="15.5" cy="10" r="1.5" fill="currentColor"/></svg>
-          <div class="sidebar-tip">Color Picker</div>
+        <div class="sidebar-divider" aria-hidden="true"></div>
+        <!-- Layout & capture (same grouping as the popup) -->
+        <button class="sidebar-btn" id="sbtn-page-ruler" title="Page Ruler">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M2 6l4 6-4 6M22 6l-4 6 4 6"></path></svg>
+          <div class="sidebar-tip">Page Ruler</div>
         </button>
-        <button class="sidebar-btn" id="sbtn-color-palette" title="Color Palette">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line></svg>
-          <div class="sidebar-tip">Color Palette</div>
+        <button class="sidebar-btn" id="sbtn-page-outliner" title="Page Outliner">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
+          <div class="sidebar-tip">Page Outliner</div>
         </button>
         <button class="sidebar-btn" id="sbtn-move-element" title="Move Element">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 2 12 5 15"></polyline><polyline points="9 5 12 2 15 5"></polyline><polyline points="15 19 12 22 9 19"></polyline><polyline points="19 9 22 12 19 15"></polyline><line x1="2" y1="12" x2="22" y2="12"></line><line x1="12" y1="2" x2="12" y2="22"></line></svg>
@@ -1582,50 +1866,36 @@ export   function ensureHUD() {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
           <div class="sidebar-tip">Delete Element</div>
         </button>
-        <button class="sidebar-btn" id="sbtn-export-element" title="Export Element">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-          <div class="sidebar-tip">Export Element</div>
-        </button>
         <button class="sidebar-btn" id="sbtn-extract-images" title="Extract Images">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
           <div class="sidebar-tip">Extract Images</div>
-        </button>
-        <button class="sidebar-btn" id="sbtn-page-ruler" title="Page Ruler">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M2 6l4 6-4 6M22 6l-4 6 4 6"></path></svg>
-          <div class="sidebar-tip">Page Ruler</div>
-        </button>
-        <button class="sidebar-btn" id="sbtn-page-outliner" title="Outliner">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
-          <div class="sidebar-tip">Outliner</div>
-        </button>
-        <button class="sidebar-btn" id="sbtn-image-replacer" title="Image Swap">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><polyline points="23 20 23 14 17 14"></polyline><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"></path></svg>
-          <div class="sidebar-tip">Image Swap</div>
         </button>
         <button class="sidebar-btn" id="sbtn-take-screenshot" title="Screenshot">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
           <div class="sidebar-tip">Screenshot</div>
         </button>
-        <button class="sidebar-btn" id="sbtn-responsive-viewer" title="Responsive Viewer">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
-          <div class="sidebar-tip">Responsive Viewer</div>
-        </button>
-        
-        <div class="sidebar-divider"></div>
-        
-        <!-- Audits & Widgets -->
+        <div class="sidebar-divider" aria-hidden="true"></div>
+        <!-- Diagnostics (same grouping as the popup) -->
         <button class="sidebar-btn" id="sbtn-tech-stack" title="Tech Stack">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
           <div class="sidebar-tip">Tech Stack</div>
         </button>
         <button class="sidebar-btn" id="sbtn-seo-meta" title="SEO Meta">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
           <div class="sidebar-tip">SEO Meta</div>
         </button>
         <button class="sidebar-btn" id="sbtn-a11y-audit" title="A11y Audit">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M6 20v-2a6 6 0 0 1 12 0v2"></path></svg>
           <div class="sidebar-tip">A11y Audit</div>
         </button>
+        <button class="sidebar-btn" id="sbtn-responsive-viewer" title="Responsive Viewer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+          <div class="sidebar-tip">Responsive Viewer</div>
+        </button>
+      </div>
+      <button class="sidebar-scroll-btn sidebar-scroll-down" id="sbtn-scroll-down" type="button" aria-label="Scroll tools down" title="More tools below" tabindex="-1">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </button>
       </div>
       
       <div class="sidebar-divider"></div>
@@ -1633,7 +1903,7 @@ export   function ensureHUD() {
       <!-- Bottom static actions -->
       <button class="sidebar-btn" id="sbtn-cmd-palette" title="Command Palette">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
-        <div class="sidebar-tip">Command Palette (Cmd+Shift+P)</div>
+        <div class="sidebar-tip">Command Palette (Ctrl/Cmd+Shift+P)</div>
       </button>
       <button class="sidebar-btn" id="sbtn-settings-position" title="Dock Position">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"></path></svg>
@@ -1646,13 +1916,13 @@ export   function ensureHUD() {
         </svg>
         <div class="sidebar-tip">Settings</div>
       </button>
-      <button class="sidebar-btn" id="sbtn-power" title="Turn Off WebDev Pro" style="color: var(--accent-rose);">
+      <button class="sidebar-btn" id="sbtn-power" title="Turn off toolbar" style="color: var(--accent-rose);">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
-        <div class="sidebar-tip">Turn Off WebDev Pro</div>
+        <div class="sidebar-tip">Turn off toolbar</div>
       </button>
       <button class="sidebar-btn" id="sbtn-collapse" title="Hide Sidebar">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        <div class="sidebar-tip">Hide Sidebar (Cmd+Shift+E)</div>
+        <div class="sidebar-tip">Hide Sidebar (Ctrl/Cmd+Shift+E)</div>
       </button>
     `;
     state.shadowRoot.appendChild(state.sidebarEl);
@@ -1660,13 +1930,15 @@ export   function ensureHUD() {
     // Render 4. PANEL DRAWER (slides adjacent to sidebar)
     state.drawerEl = document.createElement("div");
     state.drawerEl.className = "drawer-panel drawer-panel-right"; // default right-side position
+    state.drawerEl.setAttribute("role", "region");
+    state.drawerEl.setAttribute("aria-label", "Tool panel");
     state.drawerEl.innerHTML = `
       <div class="drawer-header">
         <div>
           <h3 class="drawer-title" id="drawer-title-slot">Tool Details</h3>
           <div class="drawer-subtitle" id="drawer-sub-slot">Select a tool to display diagnostics</div>
         </div>
-        <button class="drawer-close" id="drawer-close-btn">&times;</button>
+        <button class="drawer-close" id="drawer-close-btn" aria-label="Close panel" title="Close (Esc)">&times;</button>
       </div>
       <div class="drawer-content custom-scroll" id="drawer-content-slot">
         <!-- Render content dynamic templates -->
@@ -1700,20 +1972,80 @@ export   function ensureHUD() {
     // Toast Notification
     state.toastEl = document.createElement("div");
     state.toastEl.className = "hud-toast";
-    state.toastEl.innerHTML = `<span>✔️</span> <span id="toast-text-slot">Action Completed</span>`;
+    state.toastEl.setAttribute("role", "status");
+    state.toastEl.setAttribute("aria-live", "polite");
+    state.toastEl.innerHTML = `<span class="hud-toast-icon" aria-hidden="true"></span><span id="toast-text-slot"></span>`;
     state.shadowRoot.appendChild(state.toastEl);
+
+    // Icon-only buttons: expose their tooltip text as the accessible name.
+    state.sidebarEl.querySelectorAll(".sidebar-btn").forEach(btn => {
+      if (!btn.hasAttribute("aria-label") && btn.title) btn.setAttribute("aria-label", btn.title);
+    });
+    state.reopenTabEl.setAttribute("role", "button");
+    state.reopenTabEl.setAttribute("tabindex", "0");
+    state.reopenTabEl.setAttribute("aria-label", "Show toolbar");
+
+    state.sidebarVisible = true;
+    if (collapsed) {
+      // Start collapsed without animating in and out.
+      state.sidebarVisible = false;
+      state.sidebarEl.classList.add("sidebar-hidden");
+      state.reopenTabEl.style.display = "flex";
+    }
 
     // Wire up events
     setupSidebarEvents();
+    setupToolListOverflow();
     loadPersistentSettings();
+    return true;
+  }
+
+  // Tool list overflow: keep the fades, scrollbar and chevrons in sync with
+  // what is actually hidden above/below.
+  function setupToolListOverflow() {
+    const list = state.sidebarEl.querySelector(".sidebar-pinned");
+    const wrap = state.sidebarEl.querySelector(".sidebar-scroll-wrap");
+    const up = state.shadowRoot.getElementById("sbtn-scroll-up");
+    const down = state.shadowRoot.getElementById("sbtn-scroll-down");
+    if (!list || !wrap || !up || !down) return;
+    const rail = wrap.querySelector(".sidebar-scroll-rail");
+    const thumb = wrap.querySelector(".sidebar-scroll-thumb");
+
+    const update = () => {
+      const max = list.scrollHeight - list.clientHeight;
+      const overflowing = max > 1;
+      wrap.classList.toggle("overflowing", overflowing);
+      const atTop = list.scrollTop <= 1;
+      const atBottom = list.scrollTop >= max - 1;
+      list.classList.toggle("fade-top", overflowing && !atTop);
+      list.classList.toggle("fade-bottom", overflowing && !atBottom);
+      up.disabled = !overflowing || atTop;
+      down.disabled = !overflowing || atBottom;
+      if (overflowing && rail && thumb) {
+        const h = list.clientHeight;
+        rail.style.top = `${list.offsetTop + 4}px`;
+        rail.style.height = `${Math.max(0, h - 8)}px`;
+        const th = Math.max(16, Math.round((h - 8) * h / list.scrollHeight));
+        thumb.style.height = `${th}px`;
+        thumb.style.top = `${Math.round((h - 8 - th) * (max ? list.scrollTop / max : 0))}px`;
+      }
+    };
+    const page = (dir) => {
+      const step = Math.max(40, Math.round(list.clientHeight * 0.6));
+      list.scrollBy({ top: dir * step, behavior: "smooth" });
+    };
+    up.addEventListener("click", () => page(-1));
+    down.addEventListener("click", () => page(1));
+    list.addEventListener("scroll", update, { passive: true });
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(update).observe(list);
+    }
+    update();
   }
 
   // Persistent Settings
 
 export   function loadPersistentSettings() {
-    // All tools are free; isPremium is retained only for backward compatibility
-    // with any persisted state and always resolves to unlocked.
-    state.isPremium = true;
     chrome.storage.local.get(["sidebarPosition"], (res) => {
       if (res.sidebarPosition === "left") {
         setSidebarPosition("left");
@@ -1737,6 +2069,7 @@ export   function applyDrawerPositionClass(pos) {
 
 
 export   function setSidebarPosition(pos) {
+    if (!state.sidebarEl) return;
     state.sidebarPosition = pos;
     chrome.storage.local.set({ sidebarPosition: pos });
 
@@ -1756,25 +2089,32 @@ export   function setSidebarPosition(pos) {
     // Apply drawer position class (drawer is sibling of sidebar, not child)
     applyDrawerPositionClass(pos);
     
-    // Close active drawers on swap to reset coordinates smoothly
+    // Close the drawer on swap to reset coordinates smoothly (an active tool
+    // keeps running; its sidebar button re-opens the drawer).
     closeDrawer();
   }
 
 
 export   function toggleSidebarVisibility() {
-    ensureHUD();
+    if (!ensureHUD()) return;
     setSidebarVisible(!state.sidebarVisible);
   }
 
 
+// Shows or collapses the sidebar and remembers the choice, so a sidebar that
+// auto-shows comes back the way the user left it.
 export   function setSidebarVisible(visible) {
+    if (!ensureHUD() || !state.sidebarEl) return;
     state.sidebarVisible = visible;
+    try { chrome.storage.local.set({ sidebarCollapsed: !visible }); } catch (e) { /* context gone */ }
     if (visible) {
       state.sidebarEl.classList.remove("sidebar-hidden");
       state.reopenTabEl.style.display = "none";
     } else {
       state.sidebarEl.classList.add("sidebar-hidden");
       state.reopenTabEl.style.display = "flex";
+      // A hidden toolbar must not leave a tool silently intercepting clicks.
+      deactivateCurrentTool();
       closeDrawer();
     }
   }
@@ -1785,6 +2125,12 @@ export   function setupSidebarEvents() {
     // Reopen Tab
     state.reopenTabEl.addEventListener("click", () => {
       setSidebarVisible(true);
+    });
+    state.reopenTabEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        setSidebarVisible(true);
+      }
     });
 
     // Collapse
@@ -1805,12 +2151,12 @@ export   function setupSidebarEvents() {
     });
 
     // Drawer close
-    state.shadowRoot.getElementById("drawer-close-btn").addEventListener("click", () => {
-      deactivateCurrentTool();
-    });
+    state.shadowRoot.getElementById("drawer-close-btn").onclick = onDrawerCloseClick;
 
-    // Dashboard Branding Button
+    // Dashboard Branding Button: the dashboard is not a tool, so turn off any
+    // running tool before showing it (its x then simply closes the drawer).
     state.shadowRoot.getElementById("sbtn-dashboard").addEventListener("click", () => {
+      deactivateCurrentTool();
       openDashboardDrawer();
     });
 
@@ -1863,6 +2209,8 @@ export   function setupSidebarEvents() {
 
 export function destroyHUD() {
   deactivateCurrentTool();
+  closeCommandPalette();
+  clearToastTimer();
   chrome.storage.local.set({ hudEnabled: false }, () => {
     if (state.hostEl) {
       state.hostEl.remove();
@@ -1888,9 +2236,23 @@ export   function updateSidebarActiveBtn() {
     });
 
     if (state.activeTool) {
-      const activeBtn = state.shadowRoot.getElementById(`sbtn-${state.activeTool}`);
-      if (activeBtn) activeBtn.classList.add("active-tool");
+      const btnId = state.activeTool === "settings" ? "sbtn-settings-drawer" : `sbtn-${state.activeTool}`;
+      const activeBtn = state.shadowRoot.getElementById(btnId);
+      if (activeBtn) {
+        activeBtn.classList.add("active-tool");
+        // Keep the active tool fully visible in the scrolling tool list.
+        const list = activeBtn.closest(".sidebar-pinned");
+        if (list) {
+          const top = activeBtn.offsetTop - list.offsetTop;
+          const bottom = top + activeBtn.offsetHeight;
+          if (top < list.scrollTop + 6) list.scrollTop = Math.max(0, top - 6);
+          else if (bottom > list.scrollTop + list.clientHeight - 6) list.scrollTop = bottom - list.clientHeight + 6;
+        }
+      }
     }
+    state.sidebarEl.querySelectorAll(".sidebar-btn").forEach(btn => {
+      btn.setAttribute("aria-pressed", btn.classList.contains("active-tool") ? "true" : "false");
+    });
   }
 
   // Toast

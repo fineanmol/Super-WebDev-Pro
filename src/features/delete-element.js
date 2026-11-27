@@ -1,10 +1,11 @@
 import { state } from '../state.js';
-import { openDrawer, closeDrawer, showPremiumLockedDrawer } from '../ui/drawer.js';
+import { openDrawer, closeDrawer } from '../ui/drawer.js';
 import { ensureHUD } from '../ui/hud.js';
 import { showToast } from '../ui/toast.js';
 import { showHighlight, hideHighlight, updateInspectorTooltip, isHUDElement } from '../ui/highlight.js';
-import { deactivateCurrentTool, trackListener } from '../core/tool-manager.js';
-import { formatElementSelector, getFirstFontFamily, hexToRgb, rgbToHsl, extractColor } from '../utils.js';
+import { deactivateCurrentTool, trackListener, markKeyHandled } from '../core/tool-manager.js';
+import { isTypingTarget } from '../utils.js';
+import { getSetting } from '../settings-store.js';
 
 export   function setupDeleteElement() {
     function drawDeleteDrawer() {
@@ -21,7 +22,7 @@ export   function setupDeleteElement() {
             <span>🗑️</span> Element Eraser Active
           </div>
           <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; margin: 0;">
-            Click on any webpage element to hide it. Elements are set to <code>display: none</code>.
+            Click on any webpage element to hide it (<code>display: none</code>). Ctrl+Z / ⌘Z restores the last one; Esc exits.
           </p>
         </div>
         <div style="margin-top:16px;">
@@ -38,7 +39,7 @@ export   function setupDeleteElement() {
             const idx = parseInt(btn.getAttribute("data-idx"));
             const record = state.undoStacks.deletedElements[idx];
             if (record) {
-              record.element.style.display = record.oldDisplay;
+              restore(record);
               state.undoStacks.deletedElements.splice(idx, 1);
               showToast("Restored hidden element layout");
               drawDeleteDrawer();
@@ -50,10 +51,39 @@ export   function setupDeleteElement() {
 
     drawDeleteDrawer();
 
+    const isPageRoot = (el) => !el || el === document.body || el === document.documentElement;
+
+    // "Container" = an element large enough that deleting it by mistake would
+    // blank a big part of the page; with the deleteConfirm setting on, these
+    // need a second click.
+    const isLargeContainer = (el) => {
+      if (/^(main|header|footer|nav|aside|form|table|article)$/i.test(el.tagName) && el.parentElement === document.body) return true;
+      const r = el.getBoundingClientRect();
+      const area = r.width * r.height;
+      return el.getElementsByTagName("*").length >= 40 || area >= window.innerWidth * window.innerHeight * 0.5;
+    };
+    let armed = null;
+    const disarm = () => { armed = null; };
+
+    const hideElement = (el) => {
+      state.undoStacks.deletedElements.push({
+        element: el,
+        oldDisplay: el.style.getPropertyValue("display"),
+        oldPriority: el.style.getPropertyPriority("display")
+      });
+      el.style.setProperty("display", "none", "important");
+      hideHighlight();
+      showToast("Element hidden (Ctrl+Z to undo)");
+      drawDeleteDrawer();
+    };
+
     trackListener(document, "mouseover", (e) => {
-      if (isHUDElement(e.target) || e.target === document.body || e.target === document.documentElement) return;
+      if (isHUDElement(e.target) || isPageRoot(e.target)) return;
       const rect = e.target.getBoundingClientRect();
-      showHighlight(rect, `Delete: ${e.target.tagName.toLowerCase()} (Click to erase)`, "var(--accent-rose)");
+      const label = armed === e.target
+        ? `Click again to delete ${e.target.tagName.toLowerCase()} (large container)`
+        : `Delete: ${e.target.tagName.toLowerCase()} (Click to erase)`;
+      showHighlight(rect, label, "var(--accent-rose)");
     }, true);
 
     trackListener(document, "mouseout", (e) => {
@@ -65,18 +95,44 @@ export   function setupDeleteElement() {
       if (isHUDElement(e.target)) return;
       e.preventDefault();
       e.stopPropagation();
+      const el = e.target;
+      // Never blank the whole page.
+      if (isPageRoot(el)) return;
 
-      state.undoStacks.deletedElements.push({
-        element: e.target,
-        oldDisplay: e.target.style.display
-      });
+      if (getSetting("deleteConfirm") && isLargeContainer(el) && armed !== el) {
+        armed = el;
+        showHighlight(el.getBoundingClientRect(), `Click again to delete ${el.tagName.toLowerCase()} (large container)`, "var(--accent-rose)");
+        showToast("Large container: click it again to delete");
+        return;
+      }
+      disarm();
+      hideElement(el);
+    }, true);
 
-      e.target.style.display = "none";
-      hideHighlight();
-      showToast("Element hidden/deleted");
-      drawDeleteDrawer();
+    trackListener(document, "keydown", (e) => {
+      if (isTypingTarget(e)) return;
+      if (e.key === "Escape" && armed) {
+        markKeyHandled(e);
+        disarm();
+        hideHighlight();
+        return;
+      }
+      // Ctrl/⌘+Z restores the most recently hidden element.
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
+        const record = state.undoStacks.deletedElements.pop();
+        if (!record) return;
+        e.preventDefault();
+        restore(record);
+        showToast("Restored last hidden element");
+        drawDeleteDrawer();
+      }
     }, true);
   }
 
-  // 9. Export Element
-
+function restore(record) {
+  if (record.oldDisplay) {
+    record.element.style.setProperty("display", record.oldDisplay, record.oldPriority || "");
+  } else {
+    record.element.style.removeProperty("display");
+  }
+}

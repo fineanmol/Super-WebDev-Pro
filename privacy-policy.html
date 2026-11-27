@@ -1,2 +1,135 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Privacy Policy — SuperDev Pro — Web Developer Toolkit</title><style>body{font-family:system-ui,-apple-system,sans-serif;max-width:780px;margin:56px auto;padding:0 24px;color:#172033;background:#fafbfe;line-height:1.7}h1{font-size:34px;line-height:1.2}h2{margin-top:32px;font-size:21px}a{color:#3857bf}small{color:#586477}</style></head><body><small>Last updated: September 25, 2026</small><h1>SuperDev Pro — Web Developer Toolkit</h1><p>Privacy policy</p><section><h2>What the extension does</h2><p>SuperDev Pro — Web Developer Toolkit inspects and edits web page styles, text, layout and images, and supports screenshots and element export. Page inspection and comparison take place in your browser.</p></section><section><h2>Data handled locally</h2><p>The tools access page DOM content, computed styles, image URLs, text, and screenshot pixels as needed. Settings are retained in Chrome extension storage. Exported HTML/CSS, downloaded images, and screenshots are saved to files you choose. Page content may include personal or confidential information depending on the page you inspect.</p></section><section><h2>Optional network actions</h2><p>Export to CodePen sends the selected element’s HTML and CSS to <code>https://codepen.io/pen/define</code> when you choose that action. The font changer requests selected web fonts from Google Fonts. Image replacement and image download features may request images from the source URLs you select. Those services receive the submitted content or normal request information such as your IP address and handle it under their policies. The developer does not operate a collection server.</p></section><section><h2>Permissions</h2><p>Active tab and scripting support the developer tools; downloads saves requested files; storage remembers preferences. Host access and a content script on supported web pages allow tools to function across sites. The toolkit does not use this access for analytics or advertising.</p></section><section><h2>Retention and deletion</h2><p>Preferences remain until cleared or the extension is removed. Uninstalling removes extension storage but does not remove exported files, changes saved elsewhere, or content you sent to CodePen. Delete those separately where they are stored.</p></section><section><h2>Developer services and limited use</h2><p>The extension contains no developer-operated analytics, advertising, or telemetry service. The developer does not sell user data. Data is used to provide the extension’s stated features and is not used for advertising, creditworthiness, or lending decisions. Use and transfer of user data comply with the Chrome Web Store User Data Policy, including its Limited Use requirements.</p></section><section><h2>Contact</h2><p>Questions or deletion requests: <a href="mailto:admin@nightowldevelopers.com">admin@nightowldevelopers.com</a>. The developer cannot delete copies held by services you use; contact those services directly.</p></section></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pagewright Privacy Policy</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #141b2b;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f8fafc;
+      --muted: #a3afc2;
+      --accent: #b8a3fc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 32px 16px;
+    }
+    header { border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 24px; }
+    .logo { color: var(--accent); font-weight: 700; font-size: 18px; margin-bottom: 6px; }
+    h1 { font-size: 28px; margin: 0; letter-spacing: -0.02em; }
+    h2 { font-size: 19px; margin: 32px 0 12px; color: var(--accent); }
+    p, li, td, th { color: var(--muted); font-size: 15px; }
+    strong { color: var(--text); }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 8px; }
+    a { color: var(--accent); }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--text);
+      font-size: 13px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { text-align: left; vertical-align: top; padding: 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--text); }
+    footer { border-top: 1px solid var(--border); padding-top: 20px; margin-top: 40px; font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">Pagewright</div>
+      <h1>Privacy Policy</h1>
+      <p>Last updated: November 27, 2026</p>
+    </header>
+    <main>
+      <p>Pagewright ("the extension") is a set of web-developer tools that runs inside your browser on the page you are viewing. This policy describes exactly what the extension does with data. If the behaviour of the extension changes, this policy is updated in the same release.</p>
+
+      <h2>Summary</h2>
+      <ul>
+        <li>The extension has no server. The developer does not receive, collect, store, sell or share any data about you or the pages you visit.</li>
+        <li>No analytics, tracking, advertising or crash reporting is included.</li>
+        <li>No remote code is loaded. All extension code ships inside the package.</li>
+        <li>A few tools contact a third-party service, but only when you use that specific feature. They are listed under "Requests made when you use certain tools" below.</li>
+      </ul>
+
+      <h2>Data the extension reads</h2>
+      <p>To work, the tools read the content and styles of the page you are viewing (for example element CSS, fonts, colors, image URLs, meta tags, and the scripts a page loads for tech-stack detection). This happens locally, in the page, and only to show you the result. None of it is transmitted by the extension.</p>
+
+      <h2>Data stored on your device</h2>
+      <p>The extension uses <code>chrome.storage.local</code> to remember a small number of preferences on your device:</p>
+      <ul>
+        <li>whether the sidebar is turned on (<code>hudEnabled</code>);</li>
+        <li>whether the sidebar should appear by itself on every page you load (<code>autoShowSidebar</code>, off by default);</li>
+        <li>whether the sidebar was last left collapsed or expanded (<code>sidebarCollapsed</code>);</li>
+        <li>which side of the page the sidebar is docked to (<code>sidebarPosition</code>);</li>
+        <li>your tool settings (<code>colorFormat</code>, <code>colorAutoCopy</code>, <code>extractBgImages</code>, <code>extractMetaTags</code>, <code>screenshotFormat</code>, <code>screenshotAutoDownload</code>, <code>exportInlineCSS</code>, <code>cssHighlightBoxModel</code>, <code>deleteConfirm</code>);</li>
+        <li>the last colors you picked with the Color Picker (<code>colorHistory</code>, up to a short list of color values).</li>
+      </ul>
+      <p>These values are not synced to your Google account and are not sent anywhere. Removing the extension deletes them.</p>
+      <p>Edits you make with the tools (changed CSS or text, moved, hidden or swapped elements) exist only in the open page and are gone when you reload it.</p>
+
+      <h2>Screenshots, downloads and the clipboard</h2>
+      <ul>
+        <li><strong>Screenshots</strong> of the visible part of the tab are captured with Chrome's <code>tabs.captureVisibleTab</code> API when you press the capture button, and shown to you in a preview. They are kept in memory only, written to disk only if you save them, and never uploaded.</li>
+        <li><strong>Downloads</strong>: images you download with the image extractor are saved through Chrome's downloads API into a <code>Pagewright</code> folder inside your Downloads folder. Chrome fetches each image from the server that hosts it, exactly as if you had saved it yourself. An element you export as an HTML file is saved as a normal browser download.</li>
+        <li><strong>Copy</strong> buttons write the value you chose (a color, a CSS rule, an image URL) to your clipboard. The extension never reads your clipboard.</li>
+      </ul>
+
+      <h2>Requests made when you use certain tools</h2>
+      <p>These features contact a third party only when you use them:</p>
+      <ul>
+        <li><strong>Font Changer</strong>: when you apply a font, the page loads that font from Google Fonts (<code>fonts.googleapis.com</code> and <code>fonts.gstatic.com</code>). Google receives the request, including your IP address and browser details, under the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>.</li>
+        <li><strong>Export to CodePen</strong>: clicking "Export to CodePen" sends the HTML and CSS of the element you selected to <code>codepen.io</code> and opens CodePen in a new tab. CodePen's own terms and privacy policy apply.</li>
+        <li><strong>Image Swap with a URL</strong>: if you replace an image with a web address, the page loads the image from that address.</li>
+        <li><strong>Responsive Viewer</strong>: previews load the current page again inside frames, so the website you are viewing receives those requests. Many sites send headers (<code>X-Frame-Options</code>, <code>Content-Security-Policy</code>) that forbid being shown in a frame. While the viewer is open, the extension removes those two response headers, and only from the preview frames: the rule applies to frame requests in that one tab, to the page's own site only. It is removed when you close the viewer, navigate the tab or close it. The top-level page and every other tab keep their headers. Nothing about these requests is recorded or sent anywhere.</li>
+        <li><strong>Open image</strong>: opening an extracted image in a new tab loads it from its original server.</li>
+      </ul>
+      <p>Images you swap in from a local file are read in the browser and are not uploaded.</p>
+
+      <h2>Permissions</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Permission</th><th>Why it is needed</th></tr></thead>
+          <tbody>
+            <tr><td>Access to all sites (<code>&lt;all_urls&gt;</code> host permission and content script)</td><td>The sidebar and its tools run on whichever website you are working on, and the screenshot tool captures the visible tab when you press its button inside the sidebar.</td></tr>
+            <tr><td><code>scripting</code></td><td>Adds the toolkit to tabs that were already open when you installed the extension (or when you first use it on such a tab), so you don't have to reload them. When you open Tech Stack, it also reads which known libraries the page has loaded (for example React or jQuery) and their version numbers. That check runs on your device and nothing is sent anywhere.</td></tr>
+            <tr><td><code>storage</code></td><td>Remembers the preferences listed above on your device.</td></tr>
+            <tr><td><code>downloads</code></td><td>Saves the images you download with the image extractor (and screenshots you choose to save) to your Downloads folder.</td></tr>
+            <tr><td><code>declarativeNetRequestWithHostAccess</code></td><td>Used only by the Responsive Viewer. While the viewer is open, it removes the <code>X-Frame-Options</code> and <code>Content-Security-Policy</code> headers from the viewer's own preview frames (frame requests to the current page's site, in that tab only), so sites that refuse framing can still be previewed. The rule is deleted when the viewer closes, the tab navigates or the tab closes. It does not block, redirect or read any request, and it never touches the top-level page or other tabs.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Children</h2>
+      <p>The extension is a developer tool and is not directed at children. It does not knowingly collect information from anyone.</p>
+
+      <h2>Changes</h2>
+      <p>Changes to this policy are published with the extension and in its repository, with a new "Last updated" date.</p>
+
+      <h2>Limited use</h2>
+      <p>Data is used only to provide the extension's stated features. It is not sold, not used for advertising, and not used to determine creditworthiness or for lending purposes. Use and transfer of user data comply with the Chrome Web Store User Data Policy, including its Limited Use requirements.</p>
+
+      <h2>Contact</h2>
+      <p>Questions or deletion requests: <a href="mailto:admin@nightowldevelopers.com">admin@nightowldevelopers.com</a>, or open an issue at <a href="https://github.com/fineanmol/Super-WebDev-Pro/issues" target="_blank" rel="noopener noreferrer">github.com/fineanmol/Super-WebDev-Pro/issues</a>. The developer cannot delete copies held by third-party services you used (such as CodePen); contact those services directly.</p>
+    </main>
+    <footer>Pagewright is open source under the MIT License.</footer>
+  </div>
+</body>
+</html>

@@ -1,6 +1,6 @@
-# 🚀 SuperDev Pro — Chrome Web Store Publishing & Virality Playbook
+# 🚀 Pagewright — Chrome Web Store Publishing & Virality Playbook
 
-This document contains everything you need to package, submit, list, and market **SuperDev Pro** to maximize visibility, convert views into installs, and orchestrate a viral launch within hours.
+This document contains everything you need to package, submit, list, and market **Pagewright** to maximize visibility, convert views into installs, and orchestrate a viral launch within hours.
 
 ---
 
@@ -13,8 +13,8 @@ The build pipeline is pre-configured to bundle the modular source code and zip t
    ```bash
    npm run package
    ```
-3. This will compile `src/content.js` to `dist/content.js` and generate `superdev-pro.zip` in the root folder.
-4. **This ZIP file (`superdev-pro.zip`) is the final package you will upload to the Chrome Web Store Developer Dashboard.**
+3. This will compile `src/content.js` to `dist/content.js` and generate `pagewright.zip` in the root folder.
+4. **This ZIP file (`pagewright.zip`) is the final package you will upload to the Chrome Web Store Developer Dashboard.**
 
 ---
 
@@ -23,7 +23,7 @@ The build pipeline is pre-configured to bundle the modular source code and zip t
 To maximize search ranking (ASO - App Store Optimization) and user conversion, use this structured, keyword-optimized copy.
 
 ### 🏷️ Extension Title (Store Name)
-> **SuperDev Pro — All-in-One Web Developer Toolkit**
+> **Pagewright — All-in-One Web Developer Toolkit**
 *(Why: Includes high-value search keywords "Web Developer", "Toolkit", and "All-in-One".)*
 
 ### ⚡ Short Description (Tagline)
@@ -32,9 +32,9 @@ To maximize search ranking (ASO - App Store Optimization) and user conversion, u
 
 ### 📄 Detailed Description
 ```markdown
-⚡ SuperDev Pro is the ultimate, all-in-one browser utility suite built for developers, designers, and web creators. 
+⚡ Pagewright is the ultimate, all-in-one browser utility suite built for developers, designers, and web creators. 
 
-Tired of installing dozens of single-purpose extensions that slow down your browser? SuperDev Pro packages 50+ professional designer, developer, and auditing tools into a single, beautiful, light-speed HUD.
+Tired of installing dozens of single-purpose extensions that slow down your browser? Pagewright packages 50+ professional designer, developer, and auditing tools into a single, beautiful, light-speed HUD.
 
 Open the tools instantly with a click of the icon or the Cmd/Ctrl+Shift+E shortcut!
 
@@ -76,9 +76,9 @@ Open the tools instantly with a click of the icon or the Cmd/Ctrl+Shift+E shortc
 ---
 
 🛡️ PRIVACY FIRST:
-SuperDev Pro runs entirely inside your browser's local sandbox. We collect ZERO personal data, and no page information, CSS overrides, or screenshots are ever transmitted to external servers.
+Pagewright runs entirely inside your browser's local sandbox. We collect ZERO personal data, and no page information, CSS overrides, or screenshots are ever transmitted to external servers.
 
-Unleash your productivity and try SuperDev Pro today!
+Unleash your productivity and try Pagewright today!
 ```
 
 ---
@@ -94,7 +94,7 @@ You must submit the following assets in the Developer Dashboard:
    * **Size**: `1280x800` or `640x400` pixels.
    * *Tip*: Create high-quality, high-contrast mockup cards highlighting **Responsive Viewer**, **CSS Inspector**, and **Color Palette** features with neon gradients on a dark background.
 3. **Promotional Tiles (Optional but HIGHLY recommended for Store Feature placement)**:
-   * **Small Promo Tile**: `440x280` pixels. Use a beautiful, colorful graphic featuring the "⚡" logo and the name "SuperDev Pro".
+   * **Small Promo Tile**: `440x280` pixels. Use a beautiful, colorful graphic featuring the "⚡" logo and the name "Pagewright".
 
 ---
 
@@ -123,14 +123,14 @@ To pass the Chrome Web Store review quickly, you must provide clear, concise jus
 To go viral in hours, you must coordinate a multi-channel launch right when the extension is published.
 
 ### 😺 1. Product Hunt Launch (Launch Day)
-* **Title**: `SuperDev Pro`
+* **Title**: `Pagewright`
 * **Tagline**: `⚡ 50+ web developer & designer tools packed in one sidebar HUD`
 * **First Comment Formula**:
   ```markdown
   Hey hunters! 👋
   
   Developer browser toolbars are usually fragmented, slow, and clutter your extension bar. 
-  We built SuperDev Pro to replace all of them. It puts CSS inspection, dynamic responsive viewports, SEO audits, text editors, and page rulers into a single, beautiful, light-speed HUD.
+  We built Pagewright to replace all of them. It puts CSS inspection, dynamic responsive viewports, SEO audits, text editors, and page rulers into a single, beautiful, light-speed HUD.
   
   And best of all, it's 100% free and privacy-focused! Everything runs in your browser.
   
@@ -141,11 +141,11 @@ To go viral in hours, you must coordinate a multi-channel launch right when the 
 * **Target Subreddits**: `r/webdev` (1M+ users), `r/javascript`, `r/chrome_extensions`, `r/css`, `r/design`.
 * **The Pitch**: Avoid sounding like an advertisement. Share it as a helpful utility you built to solve your own frustrations.
 * **Sample Post Title (r/webdev)**:
-  > *Show r/webdev: I got tired of having 10 extensions for CSS inspection, rulers, responsive testing, and color picking, so I built an all-in-one Shadow DOM toolbar (SuperDev Pro)*
+  > *Show r/webdev: I got tired of having 10 extensions for CSS inspection, rulers, responsive testing, and color picking, so I built an all-in-one Shadow DOM toolbar (Pagewright)*
 * **Sample Post Body**: Keep it technical. Explain that it runs inside a Shadow DOM, has no style bleeding, is CSP compliant, and doesn't send any data to external servers. Share the GitHub repository link.
 
 ### 📰 3. Hacker News (Show HN)
-* **Title**: `Show HN: SuperDev Pro – All-in-one web developer tools extension`
+* **Title**: `Show HN: Pagewright – All-in-one web developer tools extension`
 * **Post Hook**: Explain the technical stack (vanilla JS, esbuild, Shadow DOM to isolate styles from target websites, downloads routed via background service worker to bypass CORS). Developers on HN love privacy-first local tools.
 
 ### 🐦 4. Twitter / X Dev Community Hook
@@ -156,7 +156,7 @@ To go viral in hours, you must coordinate a multi-channel launch right when the 
 * **X Thread Hook**:
   > *DevTools are great, but opening them to tweak a margin or test a device size is annoying.*
   >
-  > *So I spent the last few weeks building SuperDev Pro: 50+ design & dev tools packed into a single, light-speed sidebar HUD.*
+  > *So I spent the last few weeks building Pagewright: 50+ design & dev tools packed into a single, light-speed sidebar HUD.*
   >
   > *It's open-source, runs completely locally (no telemetry), and is 100% free. 👇 [link]*
 
@@ -166,7 +166,7 @@ To go viral in hours, you must coordinate a multi-channel launch right when the 
 
 1. Log into the [Chrome Developer Dashboard](https://chrome.google.com/webstore/devconsole).
 2. Pay the one-time $5 developer registration fee (if it's your first extension).
-3. Click **Add new item** and upload the `superdev-pro.zip` file.
+3. Click **Add new item** and upload the `pagewright.zip` file.
 4. Fill in the **Listing details** using the copy provided in Step 2.
 5. Upload screenshots and icons.
 6. Under the **Privacy** tab, paste the Privacy Policy URL and select `Developer Tools` as your category. Check "No user data is collected or used".

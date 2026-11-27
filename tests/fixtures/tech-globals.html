@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Tech globals fixture</title>
+  <!-- A known generator meta becomes a detection (VitePress implies Vue + Vite). -->
+  <meta name="generator" content="VitePress v2.0.0-alpha.17">
+</head>
+<body>
+  <div id="react-root"><p>React-rendered</p></div>
+  <div id="vue-app"><p>Vue app</p></div>
+  <script>
+    // Page globals that only a MAIN-world probe can see (content scripts run
+    // in an isolated world). Mirrors what react.dev, vuejs.org and MDN expose.
+    document.getElementById("react-root")["__reactContainer$fx1abc"] = { tag: 3 };
+    document.getElementById("vue-app").__vue_app__ = { version: "3.5.13" };
+    window.__VITEPRESS__ = true;
+    window.litElementVersions = ["4.2.0"];
+    window.litHtmlVersions = ["3.3.0"];
+    window.webpackChunk_fixture = [];
+    // A hostile getter must not break the probe or produce a detection.
+    Object.defineProperty(window, "Shopify", { get() { throw new Error("no peeking"); } });
+    // "Present but not in use" values are not detections.
+    window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = { renderers: { size: 0 } };
+  </script>
+</body>
+</html>

@@ -7,4 +7,7 @@ fix-extract.js
 tail_content.txt
 
 # Store package artifact
-superdev-pro.zip
+*.zip
+
+# Local tooling
+.claude/

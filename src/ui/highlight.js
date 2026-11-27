@@ -1,10 +1,60 @@
 import { state } from '../state.js';
 import { ensureHUD } from './hud.js';
-import { formatElementSelector, getFirstFontFamily, extractColor } from '../utils.js';
+import { formatElementSelector, getFirstFontFamily, extractColor, escapeHTML } from '../utils.js';
+import { getSetting } from '../settings-store.js';
 
+
+// Margin (orange) and padding (green) layers drawn around the hovered element
+// in the CSS Inspector, like the DevTools box-model overlay.
+function boxLayer(name) {
+  const key = name === "margin" ? "boxMarginEl" : "boxPaddingEl";
+  if (state[key] && state[key].isConnected) return state[key];
+  const el = document.createElement("div");
+  el.className = `highlight-box-${name}`;
+  el.style.cssText = "position:fixed; pointer-events:none; display:none; box-sizing:border-box; z-index:2147483646; border-style:solid; border-color:" +
+    (name === "margin" ? "rgba(246, 178, 107, 0.45)" : "rgba(147, 196, 125, 0.45)") + ";";
+  state.shadowRoot.appendChild(el);
+  state[key] = el;
+  return el;
+}
+
+function hideBoxModel() {
+  if (state.boxMarginEl) state.boxMarginEl.style.display = "none";
+  if (state.boxPaddingEl) state.boxPaddingEl.style.display = "none";
+}
+
+export function showBoxModel(element) {
+  if (!state.shadowRoot || !element || !element.getBoundingClientRect) return;
+  if (state.activeTool !== "css-inspector" || !getSetting("cssHighlightBoxModel")) {
+    hideBoxModel();
+    return;
+  }
+  const cs = window.getComputedStyle(element);
+  const r = element.getBoundingClientRect();
+  const px = (v) => Math.max(0, parseFloat(v) || 0);
+  const m = { t: px(cs.marginTop), r: px(cs.marginRight), b: px(cs.marginBottom), l: px(cs.marginLeft) };
+  const bw = { t: px(cs.borderTopWidth), r: px(cs.borderRightWidth), b: px(cs.borderBottomWidth), l: px(cs.borderLeftWidth) };
+  const p = { t: px(cs.paddingTop), r: px(cs.paddingRight), b: px(cs.paddingBottom), l: px(cs.paddingLeft) };
+
+  const mEl = boxLayer("margin");
+  Object.assign(mEl.style, {
+    display: m.t || m.r || m.b || m.l ? "block" : "none",
+    left: `${r.left - m.l}px`, top: `${r.top - m.t}px`,
+    width: `${r.width + m.l + m.r}px`, height: `${r.height + m.t + m.b}px`,
+    borderWidth: `${m.t}px ${m.r}px ${m.b}px ${m.l}px`
+  });
+  const pEl = boxLayer("padding");
+  Object.assign(pEl.style, {
+    display: p.t || p.r || p.b || p.l ? "block" : "none",
+    left: `${r.left + bw.l}px`, top: `${r.top + bw.t}px`,
+    width: `${Math.max(0, r.width - bw.l - bw.r)}px`, height: `${Math.max(0, r.height - bw.t - bw.b)}px`,
+    borderWidth: `${p.t}px ${p.r}px ${p.b}px ${p.l}px`
+  });
+}
 
 export   function showHighlight(rect, labelText, customColor = null) {
-    ensureHUD();
+    if (!ensureHUD()) return;
+    hideBoxModel();
     state.highlightOverlay.style.top = `${rect.top}px`;
     state.highlightOverlay.style.left = `${rect.left}px`;
     state.highlightOverlay.style.width = `${rect.width}px`;
@@ -63,6 +113,7 @@ export   function hideHighlight() {
     if (state.inspectorTooltip) {
       state.inspectorTooltip.style.display = "none";
     }
+    hideBoxModel();
   }
 
 
@@ -78,17 +129,17 @@ export   function updateInspectorTooltip(element, clientX, clientY) {
 
     let hierarchyHTML = "";
     if (parentSel) {
-      hierarchyHTML += `<div style="margin-bottom: 2px;">${parentSel}</div>`;
-      hierarchyHTML += `<div class="tooltip-hierarchy-active">└ ${activeSel}</div>`;
+      hierarchyHTML += `<div style="margin-bottom: 2px;">${escapeHTML(parentSel)}</div>`;
+      hierarchyHTML += `<div class="tooltip-hierarchy-active">└ ${escapeHTML(activeSel)}</div>`;
     } else {
-      hierarchyHTML += `<div class="tooltip-hierarchy-active">${activeSel}</div>`;
+      hierarchyHTML += `<div class="tooltip-hierarchy-active">${escapeHTML(activeSel)}</div>`;
     }
     if (childSel) {
-      hierarchyHTML += `<div style="margin-top: 2px; color: rgba(255,255,255,0.3);">└ ${childSel}</div>`;
+      hierarchyHTML += `<div style="margin-top: 2px; color: rgba(255,255,255,0.3);">└ ${escapeHTML(childSel)}</div>`;
     }
 
     // 2. Tag Name
-    const tagName = element.tagName.toLowerCase();
+    const tagName = escapeHTML(element.tagName.toLowerCase());
 
     // 3. Dimensions
     const rect = element.getBoundingClientRect();
@@ -108,7 +159,7 @@ export   function updateInspectorTooltip(element, clientX, clientY) {
     const fontWeight = computed.fontWeight;
     const fontHTML = `
       <span style="font-family: serif; font-weight: 800; font-size: 11px; margin-right: 6px; color: rgba(255, 255, 255, 0.45); display: inline-block;">A</span>
-      <span>${firstFont} ${fontSize} · ${fontWeight}</span>
+      <span>${escapeHTML(firstFont)} ${escapeHTML(fontSize)} · ${escapeHTML(fontWeight)}</span>
     `;
 
     // 5. Relevant CSS Properties Block
@@ -187,13 +238,10 @@ export   function updateInspectorTooltip(element, clientX, clientY) {
     let cssHTML = "";
     propsToShow.forEach(prop => {
       const colorVal = extractColor(prop.name, prop.value);
-      let swatch = "";
-      if (colorVal) {
-        swatch = `<span class="css-p-swatch" style="background-color: ${colorVal};"></span>`;
-      }
+      const swatch = colorVal ? `<span class="css-p-swatch" data-swatch="${escapeHTML(colorVal)}"></span>` : "";
       cssHTML += `
         <div class="css-p-row">
-          <span class="css-p-name">${prop.name}</span>: <span class="css-p-value">${swatch}${prop.value}</span>;
+          <span class="css-p-name">${escapeHTML(prop.name)}</span>: <span class="css-p-value">${swatch}${escapeHTML(prop.value)}</span>;
         </div>
       `;
     });
@@ -206,8 +254,15 @@ export   function updateInspectorTooltip(element, clientX, clientY) {
         <div class="tooltip-meta-row">${fontHTML}</div>
       </div>
       <div class="tooltip-css-block">${cssHTML}</div>
-      <div class="tooltip-footer">Click to lock · ↑↓ navigate · Esc to exit</div>
+      <div class="tooltip-footer">${state.selectedElementForCss
+        ? "Click to lock another · ↑↓ parent/child · Esc to unlock"
+        : "Click to lock · Esc to exit"}</div>
     `;
+    // Colours are applied through the CSSOM, never interpolated into markup.
+    state.inspectorTooltip.querySelectorAll("[data-swatch]").forEach(sw => {
+      sw.style.backgroundColor = sw.getAttribute("data-swatch");
+    });
+    showBoxModel(element);
 
     state.inspectorTooltip.style.display = "block";
 

@@ -1,23 +1,35 @@
 import { state } from '../state.js';
-import { openDrawer, closeDrawer, showPremiumLockedDrawer } from '../ui/drawer.js';
+import { openDrawer, closeDrawer } from '../ui/drawer.js';
 import { ensureHUD } from '../ui/hud.js';
 import { showToast } from '../ui/toast.js';
 import { showHighlight, hideHighlight, updateInspectorTooltip, isHUDElement } from '../ui/highlight.js';
-import { deactivateCurrentTool, trackListener } from '../core/tool-manager.js';
-import { formatElementSelector, getFirstFontFamily, hexToRgb, rgbToHsl, extractColor } from '../utils.js';
+import { deactivateCurrentTool, trackListener, markKeyHandled, openCommandPalette } from '../core/tool-manager.js';
+import { extractColor, escapeHTML, isTypingTarget, uniqueSelector } from '../utils.js';
+
+// The hint card shown until an element is locked; once one is, the locked
+// element's details replace it (and it comes back on unlock).
+function inspectorGuideHTML() {
+  return `
+    <div class="audit-card" id="inspector-hint-card">
+      <div style="font-size: 13px; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+        <span>🔍</span> Element Selector Active
+      </div>
+      <p class="audit-card-desc" style="margin: 0;">
+        Hover over any element on the page to see its outline. Click to lock it and edit its styles here.
+      </p>
+    </div>
+    <div id="inspector-element-details" style="display: none;"></div>
+  `;
+}
+
+function setHintVisible(visible) {
+  if (!state.shadowRoot) return;
+  const hint = state.shadowRoot.getElementById("inspector-hint-card");
+  if (hint) hint.style.display = visible ? "" : "none";
+}
 
 export   function setupCSSInspector() {
-    const guideHTML = `
-      <div class="audit-card">
-        <div style="font-size: 13px; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-          <span>🔍</span> Element Selector Active
-        </div>
-        <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; margin: 0;">
-          Hover over any element on the page to see its outline. Click to lock it and edit styles in this drawer.
-        </p>
-      </div>
-      <div id="inspector-element-details" style="display: none; margin-top: 14px;"></div>
-    `;
+    const guideHTML = inspectorGuideHTML();
 
     openDrawer("CSS Inspector", "Computed values & Live CSS overrides", guideHTML);
 
@@ -29,9 +41,7 @@ export   function setupCSSInspector() {
         <div style="width:6px; height:6px; background:#4ade80; border-radius:50%; box-shadow:0 0 8px #4ade80;"></div>
       </div>
       <div style="display:flex; align-items:center; gap:12px;">
-        <button style="background:none; border:none; color:var(--text-secondary); cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 14a8 8 0 0 1-8 8"></path><path d="M18 11v-1a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"></path><path d="M14 10V9a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v1"></path><path d="M10 9.5V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v10"></path><path d="M18 11a8 8 0 1 1-15 2.62"></path></svg></button>
-        <button style="background:none; border:none; color:var(--accent-purple); cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.68V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3v4.68a2 2 0 0 1-1.11 1.87l-1.78.9A2 2 0 0 0 5 15.24Z"></path></svg></button>
-        <button class="drawer-close" id="drawer-close-btn">&times;</button>
+        <button class="drawer-close" id="drawer-close-btn" aria-label="Close CSS Inspector" title="Close (Esc)">&times;</button>
       </div>
     `;
     drawerHeader.querySelector("#drawer-close-btn").onclick = deactivateCurrentTool;
@@ -81,17 +91,7 @@ export   function setupCSSInspector() {
       // Always ensure the drawer is open with the inspector shell before rendering
       const existingSlot = state.shadowRoot.getElementById("inspector-element-details");
       if (!existingSlot) {
-        const guideHTML = `
-          <div class="audit-card">
-            <div style="font-size: 13px; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Element Selector Active
-            </div>
-            <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; margin: 0;">
-              Hover to outline elements. Click to lock and edit styles.
-            </p>
-          </div>
-          <div id="inspector-element-details" style="display: none; margin-top: 14px;"></div>
-        `;
+        const guideHTML = inspectorGuideHTML();
         openDrawer("CSS Inspector", "Computed values & Live CSS overrides", guideHTML);
       } else {
         // Drawer shell exists — just make sure drawer panel is visible
@@ -104,10 +104,22 @@ export   function setupCSSInspector() {
 
       const rect = e.target.getBoundingClientRect();
       showHighlight(rect, "");
+      // Refresh the hover card so its footer switches to "Esc to unlock".
+      updateInspectorTooltip(e.target, e.clientX, e.clientY);
     }, true);
 
     trackListener(document, "keydown", (e) => {
-      if (state.activeTool !== "css-inspector" || !state.selectedElementForCss) return;
+      if (state.activeTool !== "css-inspector") return;
+      // Arrow keys / shortcuts belong to whatever field the user is typing in.
+      if (isTypingTarget(e)) return;
+
+      // Ctrl/⌘+K: switch tool (advertised in the drawer footer).
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        openCommandPalette();
+        return;
+      }
+      if (!state.selectedElementForCss) return;
 
       let target = state.selectedElementForCss;
       let nextEl = null;
@@ -139,11 +151,15 @@ export   function setupCSSInspector() {
           }
         }
       } else if (e.key === "Escape") {
+        // First Escape releases the locked element; the next one exits the tool.
         e.preventDefault();
+        markKeyHandled(e);
         state.selectedElementForCss = null;
         hideHighlight();
         const detailsSlot = state.shadowRoot.getElementById("inspector-element-details");
         if (detailsSlot) detailsSlot.style.display = "none";
+        setHintVisible(true);
+        if (state.inspectorTooltip) state.inspectorTooltip.style.display = "none";
       }
     });
   }
@@ -178,17 +194,7 @@ export   function renderCSSDetailsInDrawer() {
     // so that #inspector-element-details always exists before we try to use it.
     let detailsSlot = state.shadowRoot.getElementById("inspector-element-details");
     if (!detailsSlot) {
-      const guideHTML = `
-        <div class="audit-card">
-          <div style="font-size: 13px; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-            <span>🔍</span> Element Selector Active
-          </div>
-          <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; margin: 0;">
-            Click to lock an element and edit styles in this drawer.
-          </p>
-        </div>
-        <div id="inspector-element-details" style="display: none; margin-top: 14px;"></div>
-      `;
+      const guideHTML = inspectorGuideHTML();
       openDrawer("CSS Inspector", "Computed values & Live CSS overrides", guideHTML);
       detailsSlot = state.shadowRoot.getElementById("inspector-element-details");
       if (!detailsSlot) return; // should never happen, but safety guard
@@ -200,6 +206,7 @@ export   function renderCSSDetailsInDrawer() {
     }
 
     detailsSlot.style.display = "block";
+    setHintVisible(false);
 
     // Initialize state
     state.activeInspectorTab = state.activeInspectorTab || "all";
@@ -244,22 +251,22 @@ export   function renderCSSDetailsInDrawer() {
         <!-- Header -->
         <div class="inspector-meta-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
           <div style="display:flex; align-items:center; gap:8px;">
-            <div class="inspector-meta-tag" style="color:var(--accent-purple); font-weight:600; font-family:monospace; font-size:12px;">${tagName}</div>
-            <div style="color:var(--accent-yellow); font-family:monospace; font-size:11px;">${idAttr}</div>
+            <div class="inspector-meta-tag" style="color:var(--accent-purple); font-weight:600; font-family:monospace; font-size:12px;">${escapeHTML(tagName)}</div>
+            <div style="color:var(--accent-yellow); font-family:monospace; font-size:11px;">${escapeHTML(idAttr)}</div>
           </div>
           <div class="inspector-meta-right" style="display:flex; align-items:center; gap:10px; color:var(--text-secondary); font-size:11px; font-family:monospace;">
             <span>${width} × ${height}</span>
-            <button class="inspector-meta-btn" id="inspector-copy-sel-btn" title="Copy selector" style="background:none; border:none; color:inherit; cursor:pointer;">
+            <button class="inspector-meta-btn" id="inspector-copy-sel-btn" title="Copy selector" aria-label="Copy selector" style="background:none; border:none; color:inherit; cursor:pointer;">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
             </button>
-            <button class="inspector-meta-btn" id="inspector-reset-el-btn" title="Reset styles" style="background:none; border:none; color:inherit; cursor:pointer;">
+            <button class="inspector-meta-btn" id="inspector-reset-el-btn" title="Reset styles" aria-label="Reset styles" style="background:none; border:none; color:inherit; cursor:pointer;">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
             </button>
           </div>
         </div>
         
         <!-- Selector input bar -->
-        <input type="text" class="inspector-selector-bar" value="${classesAttr ? tagName + classesAttr : tagName}" readonly style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:6px 12px; font-family:monospace; font-size:11px; color:#fff; width:100%; margin-bottom:16px;" />
+        <input type="text" class="inspector-selector-bar" value="${escapeHTML(uniqueSelector(el) || (classesAttr ? tagName + classesAttr : tagName))}" title="Unique CSS selector for this element" readonly aria-label="Element selector" style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:6px 12px; font-family:monospace; font-size:11px; color:#fff; width:100%; margin-bottom:16px;" />
 
         <!-- 9 Tabs filter -->
         <div class="inspector-filter-tabs" style="display:flex; gap:6px; margin-bottom:16px; border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:12px;">
@@ -311,17 +318,17 @@ export   function renderCSSDetailsInDrawer() {
 
         <!-- Footer keys -->
         <div class="inspector-drawer-footer">
-          <div><span class="inspector-footer-key">Esc</span> close</div>
-          <div><span class="inspector-footer-key">⌘K</span> switch tool</div>
+          <div><span class="inspector-footer-key">Esc</span> unlock, again to exit</div>
+          <div><span class="inspector-footer-key">⌘K</span> / <span class="inspector-footer-key">Ctrl+K</span> switch tool</div>
         </div>
       </div>
     `;
 
     // Wire up header actions
     detailsSlot.querySelector("#inspector-copy-sel-btn").onclick = () => {
-      const sel = classesAttr ? tagName + classesAttr : tagName;
+      const sel = uniqueSelector(el) || (classesAttr ? tagName + classesAttr : tagName);
       navigator.clipboard.writeText(sel);
-      showToast("Selector copied!");
+      showToast(`Copied selector ${sel.length > 40 ? sel.slice(0, 40) + "…" : sel}`);
     };
 
     const resetStyles = () => {
@@ -382,10 +389,15 @@ export   function renderCSSDetailsInDrawer() {
       const valInput = addRow.querySelector(".prop-add-val-input");
 
       const submitAdd = () => {
-        const name = nameInput.value.trim().toLowerCase();
+        // Accept "letterSpacing" as well as "letter-spacing".
+        const name = nameInput.value.trim().replace(/[A-Z]/g, (c) => "-" + c.toLowerCase()).toLowerCase();
         const val = valInput.value.trim();
         if (name && val) {
-          el.style[name] = val;
+          el.style.setProperty(name, val);
+          if (!el.style.getPropertyValue(name)) {
+            showToast(`Invalid declaration: ${name}: ${val}`);
+            return;
+          }
           showToast(`Added property: ${name}`);
           renderCSSDetailsInDrawer();
           const newRect = el.getBoundingClientRect();
@@ -488,44 +500,46 @@ export   function renderCSSDetailsInDrawer() {
           const parsed = parseValAndUnit(propVal);
           controlHTML = `
             <div class="prop-slider-wrap">
-              <input type="range" class="prop-slider" min="${sliderMin}" max="${sliderMax}" value="${parsed.value}" ${isDisabled ? "disabled" : ""}>
-              <input type="text" class="prop-slider-num-box" value="${parsed.value}" ${isDisabled ? "disabled" : ""}>
-              <span class="prop-slider-unit">${parsed.unit}</span>
+              <input type="range" class="prop-slider" min="${sliderMin}" max="${sliderMax}" value="${parsed.value}" ${isDisabled ? "disabled" : ""} aria-label="${propName}">
+              <input type="text" class="prop-slider-num-box" value="${parsed.value}" ${isDisabled ? "disabled" : ""} aria-label="${propName} value">
+              <span class="prop-slider-unit">${escapeHTML(parsed.unit)}</span>
             </div>
           `;
         } else if (propType === "color") {
-          const hexOrRgb = propVal || "transparent";
           controlHTML = `
             <div class="prop-input-wrap">
-              <span class="prop-color-picker-swatch" style="background-color: ${hexOrRgb};"></span>
-              <input type="text" value="${propVal}" ${isDisabled ? "disabled" : ""} style="padding-left:0;">
+              <span class="prop-color-picker-swatch"></span>
+              <input type="text" value="${escapeHTML(propVal)}" ${isDisabled ? "disabled" : ""} style="padding-left:0;" aria-label="${propName}">
             </div>
           `;
         } else if (propType === "select") {
           controlHTML = `
             <div class="prop-input-wrap">
-              <select ${isDisabled ? "disabled" : ""}>
-                ${options.map(opt => `<option value="${opt}" ${propVal === opt ? "selected" : ""}>${opt}</option>`).join("")}
+              <select ${isDisabled ? "disabled" : ""} aria-label="${propName}">
+                ${(options.includes(propVal) ? options : [propVal, ...options]).map(opt => `<option value="${escapeHTML(opt)}" ${propVal === opt ? "selected" : ""}>${escapeHTML(opt)}</option>`).join("")}
               </select>
             </div>
           `;
         } else {
           controlHTML = `
             <div class="prop-input-wrap">
-              <input type="text" value="${propVal}" ${isDisabled ? "disabled" : ""}>
+              <input type="text" value="${escapeHTML(propVal)}" ${isDisabled ? "disabled" : ""} aria-label="${propName}">
             </div>
           `;
         }
 
         row.innerHTML = `
           <div class="inspector-prop-left">
-            <button class="${eyeClass}" title="${isDisabled ? "Enable property" : "Disable property"}">${eyeIcon}</button>
+            <button class="${eyeClass}" title="${isDisabled ? "Enable property" : "Disable property"}" aria-label="${isDisabled ? "Enable" : "Disable"} ${propName}">${eyeIcon}</button>
             <span class="prop-label-name" title="${propName}">${propName}</span>
           </div>
           <div class="inspector-prop-right">
             ${controlHTML}
           </div>
         `;
+
+        const rowSwatch = row.querySelector(".prop-color-picker-swatch");
+        if (rowSwatch) rowSwatch.style.backgroundColor = propVal || "transparent";
 
         // Wire events for this row
         const eyeBtn = row.querySelector(".prop-eye-toggle");
@@ -620,36 +634,48 @@ export   function renderCSSDetailsInDrawer() {
       }
       const selector = `${tagName}${classes}`;
 
-      // Show all properties of "all" tab in code box
-      const propNames = PROPERTIES_BY_TAB.all;
+      // The curated property list plus every declaration set inline (e.g. the
+      // ones the user added with "Add property").
+      const propNames = [...PROPERTIES_BY_TAB.all];
+      for (let i = 0; i < el.style.length; i++) {
+        const name = el.style[i];
+        if (!propNames.includes(name)) propNames.push(name);
+      }
 
-      let lines = [];
       const disabledSet = state.disabledStyles.get(el) || new Set();
       const valuesMap = state.disabledStyleValues.get(el) || {};
+      const frag = document.createDocumentFragment();
+      const span = (text, css) => {
+        const sp = document.createElement("span");
+        if (css) sp.style.cssText = css;
+        sp.textContent = text;
+        return sp;
+      };
 
+      frag.append(span(selector, "color: #fca5a5;"), " {\n");
       propNames.forEach(propName => {
         if (disabledSet.has(propName)) {
           const cached = valuesMap[propName];
           const cachedVal = (cached && (cached.inline || cached.computed)) || computed.getPropertyValue(propName) || "";
-          lines.push(`  <span style="color: rgba(255,255,255,0.25); font-style: italic;">/* ${propName}: ${cachedVal}; */</span>`);
+          frag.append("  ", span(`/* ${propName}: ${cachedVal}; */`, "color: rgba(255,255,255,0.25); font-style: italic;"), "\n");
         } else {
           const val = el.style.getPropertyValue(propName) || computed.getPropertyValue(propName);
           if (val) {
+            frag.append("  ", span(propName, "color: #38bdf8;"), ": ");
             const colorVal = extractColor(propName, val);
-            let swatch = "";
             if (colorVal) {
-              swatch = `<span class="css-p-swatch" style="background-color: ${colorVal};"></span>`;
+              const sw = document.createElement("span");
+              sw.className = "css-p-swatch";
+              sw.style.backgroundColor = colorVal;
+              frag.append(sw);
             }
-            lines.push(`  <span style="color: #38bdf8;">${propName}</span>: ${swatch}<span style="color: #f7f7fa;">${val}</span>;`);
+            frag.append(span(val, "color: #f7f7fa;"), ";\n");
           }
         }
       });
-
-      codeSlot.innerHTML = `
-<span style="color: #fca5a5;">${selector}</span> {
-${lines.join("\n")}
-}
-      `.trim();
+      frag.append("}");
+      codeSlot.textContent = "";
+      codeSlot.appendChild(frag);
     }
 
     renderPropertiesList();

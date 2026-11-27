@@ -1,126 +1,128 @@
-# ⚡ SuperDev Pro — The Ultimate Web Developer Extensions Suite
+# ⚡ Pagewright — Web Developer Toolkit
 
 [![Manifest Version](https://img.shields.io/badge/manifest-v3-blue.svg?style=flat-square)](#)
 [![Bundler](https://img.shields.io/badge/bundler-esbuild-yellow.svg?style=flat-square)](#)
 [![License](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square)](LICENSE)
-[![Platform Compatibility](https://img.shields.io/badge/platform-chrome%20%7C%20firefox%20%7C%20edge-orange.svg?style=flat-square)](#)
+[![Platform](https://img.shields.io/badge/platform-chrome%20110%2B-orange.svg?style=flat-square)](#)
 
-SuperDev Pro is a premium, all-in-one browser extension that packs **50+ web developer & designer tools** directly inside a sleek, responsive sidebar HUD. Completely modularized and sandboxed in a clean Shadow DOM, it replaces dozens of standalone extensions, letting you inspect, edit, design, and audit any webpage without ever opening your browser's dev tools console.
+Pagewright is a free Chrome extension that puts 18 design and front-end tools in a sidebar on the page you're working on. Inspect and edit CSS, pick colors, measure, export elements, grab images and run quick page diagnostics without opening DevTools. The sidebar lives in a Shadow DOM, so it doesn't pick up or change the page's styles.
 
----
+The sidebar stays hidden until you ask for it, so it never covers the sites you browse. Open it from the toolbar popup (**Open sidebar**, or pick a tool), with `Ctrl`+`Shift`+`E` (`Command`+`Shift`+`E` on macOS), or jump straight to a tool with the command palette (`Alt`+`Shift`+`K`). To have it appear on every page instead, turn on **Show the sidebar on every page** (Auto-show) under **Settings > Appearance**.
 
-## 🚀 Key Features Catalog
-
-SuperDev Pro is structured into core feature areas accessible through a floating HUD or options panel:
-
-### 🔍 1. Inspect & Edit
-* **CSS Inspector**: Inspect and modify CSS properties live with autocompletion. Save, copy, or export modifications in real-time.
-* **Live Text Editor**: Instantly edit page copy/text content in a single click with deep history tracking.
-* **Export Element**: Extract any HTML/CSS node bundle and export it directly to CodePen or as a local file.
-* **Image Swap**: Swap image assets on the fly with local files or remote URLs.
-* **Delete Element**: Safely clear unwanted or blocking elements from the DOM with full undo history.
-
-### 🎨 2. Colors & Typography
-* **Color Picker**: Pixel-level eyedropper tool to capture colors and auto-copy them in HEX, RGB, or HSL format.
-* **Color Palette**: Automatically extract the primary color schemes and palettes used across the active webpage.
-* **Font Changer**: Instantly preview and apply over 1,100+ Google Fonts and local font weights.
-* **List Fonts**: Map every font family used on the page, with rendering specs, sizes, and font-weight breakdowns.
-
-### 📏 3. Layout & Diagnostics
-* **Page Ruler**: Measure pixel distances and coordinates between elements with extreme precision.
-* **Outliner**: Outline elements to visualize layouts, flexbox flows, and CSS grid boundaries.
-* **Move Element**: Drag and reposition DOM elements dynamically while maintaining baseline styles.
-* **Responsive Viewer**: Multi-device viewport simulator with fluid resizing, device catalogs, and synchronous scrolling.
-
-### 💻 4. Audits & Utilities
-* **Tech Stack Detector**: Analyze frameworks, libraries, analytical scripts, and tools a site is built with.
-* **SEO Meta Inspector**: Instant reporting on headings hierarchy, canonical tags, description lengths, and social graphs.
-* **Accessibility Audit**: Real-time evaluation of ARIA attributes, image alt tags, tap targets, and contrast ratios.
-* **Command Palette**: Run actions and trigger tools instantly via an interactive search palette.
+Everything runs locally. There's no account, no server and no tracking; see [PRIVACY.md](PRIVACY.md).
 
 ---
 
-## ⌨️ Global Keyboard Shortcuts
+## 🚀 Tools
 
-Control the extension instantly from any page using standard, non-conflicting keyboard shortcuts:
+### 🔍 Inspect & Edit
+* **CSS Inspector**: hover to see an element's tag, classes and box; click to view and edit its styles live, then copy the CSS.
+* **Text Editor**: click any text and rewrite it in place, with a list of edits and a reset.
+* **Move Element**: drag elements (or nudge them with the arrow keys) and undo each move.
+* **Delete Element**: hide elements and restore them from the history list.
+* **Image Swap**: replace an image with a URL or a local file.
+* **Export Element**: save an element as a standalone HTML file with its computed CSS, or open it in CodePen.
 
-| Action | macOS Shortcut | Windows / Linux Shortcut |
+### 🎨 Colors & Typography
+* **Color Picker**: Chrome's EyeDropper with HEX, RGB and HSL values and optional auto-copy.
+* **Color Palette**: the most-used text and background colors on the page.
+* **List Fonts**: every font family on the page and how many elements use it.
+* **Font Changer**: preview the page in 8 popular Google Fonts (Roboto, Inter, Montserrat, Playfair Display, Poppins, Open Sans, Lora, Source Code Pro).
+
+### 📏 Layout & Capture
+* **Page Ruler**: crosshair guides and click-and-drag pixel measurement.
+* **Page Outliner**: outline every element to see how a layout is built.
+* **Responsive Viewer**: the page side by side at 8 device sizes (phones, tablets, laptop, 1080p desktop).
+* **Extract Images**: images, favicons, Open Graph images and CSS backgrounds, filterable by type and size, with download.
+* **Screenshot**: capture the visible part of the page.
+
+### 💻 Diagnostics
+* **Tech Stack**: detects common frameworks and services (React, Next.js, Vue, Angular, jQuery, WordPress, Shopify, Tailwind CSS, Bootstrap, Google Analytics, Stripe).
+* **SEO Meta**: title, meta description, canonical URL, a search-result preview and the heading outline.
+* **A11y Audit** (accessibility check): color contrast (WCAG AA), images without alt text, buttons and links without an accessible name, form fields without labels, heading order, duplicate ids, page language and zoom.
+
+Plus a **command palette** to open any tool by name, a **settings** panel, and a sidebar you can dock left or right.
+
+---
+
+## ⌨️ Keyboard Shortcuts
+
+| Action | macOS | Windows / Linux |
 | :--- | :--- | :--- |
-| **Toggle Sidebar** | `Command` + `Shift` + `E` | `Ctrl` + `Shift` + `E` |
-| **Open Command Palette** | `Command` + `Shift` + `P` | `Ctrl` + `Shift` + `P` |
-| **Close Active Tool** | `Escape` | `Escape` |
+| **Open or hide the sidebar** | `Command` + `Shift` + `E` | `Ctrl` + `Shift` + `E` |
+| **Open the command palette** | `Option` + `Shift` + `K` | `Alt` + `Shift` + `K` |
+| **Open the toolbar popup** | `Option` + `Shift` + `S` | `Alt` + `Shift` + `S` |
+| **Command palette** (only while the sidebar is showing) | `Command` + `Shift` + `P` | `Ctrl` + `Shift` + `P` |
+| **Close the active tool** | `Esc` | `Esc` |
+
+The first three are browser commands; change them at `chrome://extensions/shortcuts`. The palette command also opens the sidebar if it is hidden. While the sidebar is closed, `Ctrl`/`Command`+`Shift`+`P` is left to the page (for example vscode.dev). If another extension already uses a key, Chrome leaves that command unassigned and the popup shows a hint.
 
 ---
 
-## 📦 Architecture & Directory Structure
+## 🔐 Permissions
 
-SuperDev Pro uses a highly decoupled, state-driven architecture. All tool UI panels, canvases, and guidelines are isolated inside a **Shadow DOM** (`#super-webdev-hud-host`) to prevent styling bleed or page-level conflicts.
+| Permission | Why |
+| :--- | :--- |
+| Content script and host access on all sites | The sidebar runs on whatever site you're working on; the screenshot tool captures the visible tab from a click inside the sidebar. |
+| `scripting` | Adds the toolkit to tabs that were open before installation, so they don't need a reload. |
+| `storage` | Keeps preferences (sidebar on/off, auto-show, collapsed state, dock side, tool settings) and your recent picked colors on your device. |
+| `downloads` | Saves extracted images and screenshots into `Downloads/Pagewright/`. |
+| `declarativeNetRequestWithHostAccess` | Lets the Responsive Viewer preview sites that refuse framing. While the viewer is open, one session rule removes `X-Frame-Options` and `Content-Security-Policy` from sub-frame responses of the current page's origin, in that tab only. The rule is removed when the viewer closes, the tab navigates or the tab closes. |
+
+The service worker only accepts messages from the extension's own content scripts in a tab, only downloads `http(s)`, `blob:` and `data:image/` URLs with image or text file types, and captures only the requesting tab's window when that tab is active.
+
+---
+
+## 📦 Project Layout
 
 ```
-super-web-dev-extension/
-├── manifest.json            # MV3 extension configuration
-├── background.js            # Background worker (CORS downloads, capture context)
-├── popup.html               # Dropdown option panel markup
-├── popup.js                 # Popup triggers and local activation checks
-├── styles.css               # Popup and Options stylesheets
-├── dist/
-│   └── content.js           # Compiled esbuild target bundle
-└── src/                     # Source directory
-    ├── content.js           # Extension entry point & message router
-    ├── state.js             # Global reactive state definitions
-    ├── utils.js             # Side-effect-free helpers (HTML escaping, color conversions)
-    ├── core/
-    │   └── tool-manager.js  # Tool activator/deactivator registry
-    ├── ui/
-    │   ├── drawer.js        # Info panel drawer rendering
-    │   ├── highlight.js     # Highlight guidelines & tooltip box
-    │   ├── hud.js           # Core sidebar initialization and toggle managers
-    │   └── toast.js         # User action feedback toast banner
-    └── features/            # Feature modules (CSS Inspector, Ruler, A11y, etc.)
+Super-WebDev-Pro/
+├── manifest.json            # MV3 manifest
+├── background.js            # Service worker: screenshots, downloads, shortcuts, first run, viewer frame rule
+├── popup.html / popup.js    # Toolbar popup
+├── welcome.html / .js       # First-run page
+├── privacy-policy.html      # Bundled privacy policy (same text as PRIVACY.md)
+├── styles.css               # Popup styles
+├── assets/                  # Icons
+├── dist/content.js          # esbuild bundle of src/ (generated)
+├── src/
+│   ├── settings-store.js    # Setting defaults and live values
+│   ├── content.js           # Content-script entry and message router
+│   ├── state.js             # Shared state
+│   ├── utils.js             # Helpers (HTML escaping, color conversion)
+│   ├── core/tool-manager.js # Tool registry, activation and command palette
+│   ├── ui/                  # Sidebar HUD, drawer, highlight, toast
+│   └── features/            # One module per tool
+├── tests/                   # Playwright end-to-end tests and fixtures
+└── store/                   # Web Store listing copy, image plan, submission checklist
 ```
 
 ---
 
-## ⚙️ Installation & Development Setup
+## ⚙️ Development
 
-### Prerequisites
-* **Node.js** (v16+)
-* **npm**
+Requires Node.js 18+ and npm.
 
-### 1. Build from Source
-First, clone the repository and install dev dependencies (used for esbuild):
 ```bash
 git clone https://github.com/fineanmol/Super-WebDev-Pro.git
 cd Super-WebDev-Pro
 npm install
+
+npm run build      # bundle src/ into dist/content.js
+npm run watch      # rebuild on change
+npm run test:e2e   # headless Chromium end-to-end tests
+npm run package    # build and write pagewright.zip for the Web Store, then list its contents
 ```
 
-Compile the modular source scripts into the final content bundle:
-```bash
-# One-time build
-npm run build
+Load it in Chrome:
+1. Open `chrome://extensions/`.
+2. Turn on **Developer mode**.
+3. Click **Load unpacked** and select the repository folder.
 
-# Development watch mode
-npm run watch
-```
-
-### 2. Load the Extension in Chrome
-1. Open Google Chrome and navigate to `chrome://extensions/`.
-2. Turn on the **Developer mode** toggle in the top-right corner.
-3. Click the **Load unpacked** button in the top-left.
-4. Select the root `super-web-dev-extension` project folder.
-
----
-
-## 🛡️ Security, Privacy, and Performance
-
-* **Sanitized Interpolations**: Incorporates a strict `escapeHTML` helper to sanitize all page-controlled variables (e.g. document titles, meta descriptors, headings) preventing HTML/XSS injection on target websites.
-* **CORS Bypass via Service Worker**: Image extraction downloads are routed through background message passing utilizing `chrome.downloads` in `background.js` to ensure reliable cross-origin downloads without violating browser security sandboxes.
-* **Local CSP Compliance**: Google Fonts `@import` references have been replaced with beautiful, modern local font stacks to adhere to MV3 content security rules.
-* **Persistent Deactivation**: Closing the extension sidebar commits a `hudEnabled: false` setting to `chrome.storage.local`. The extension remains unloaded on subsequent tabs and refreshes until explicitly reactivated.
+Chrome doesn't allow extensions on `chrome://` pages or the Chrome Web Store. For local `file://` pages, turn on **Allow access to file URLs** in the extension's details.
 
 ---
 
 ## 🛡️ License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+MIT; see [LICENSE](LICENSE).

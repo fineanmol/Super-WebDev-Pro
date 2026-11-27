@@ -1,10 +1,9 @@
 import { state } from '../state.js';
-import { openDrawer, closeDrawer, showPremiumLockedDrawer } from '../ui/drawer.js';
+import { openDrawer, closeDrawer } from '../ui/drawer.js';
 import { ensureHUD } from '../ui/hud.js';
 import { showToast } from '../ui/toast.js';
 import { showHighlight, hideHighlight, updateInspectorTooltip, isHUDElement } from '../ui/highlight.js';
 import { deactivateCurrentTool, trackListener } from '../core/tool-manager.js';
-import { formatElementSelector, getFirstFontFamily, hexToRgb, rgbToHsl, extractColor } from '../utils.js';
 
 export   function setupPageOutliner() {
     function drawOutlinerDrawer() {
@@ -45,26 +44,28 @@ export   function setupPageOutliner() {
       }
 
       state.customStyleElement = document.createElement("style");
+      const randomColor = () => `hsla(${Math.floor(Math.random() * 360)}, 85%, 60%, 0.8)`;
       if (state.outlinerColor === "random") {
-        let randomCSS = "";
-        const tags = ["div", "section", "article", "aside", "header", "footer", "p", "span", "a", "button", "input", "img"];
+        // Every element is outlined; common tags each get their own colour so
+        // nesting is easy to read.
+        let randomCSS = `* { outline: 1px dashed ${randomColor()} !important; }\n`;
+        const tags = ["div", "section", "article", "aside", "header", "footer", "main", "nav", "form", "ul", "ol", "li",
+          "table", "tr", "td", "th", "h1", "h2", "h3", "h4", "h5", "h6", "p", "span", "a", "button", "label", "input",
+          "select", "textarea", "img", "svg", "picture", "figure", "code", "pre", "strong", "em"];
         tags.forEach(t => {
-          const col = "#" + Math.floor(Math.random() * 16777215).toString(16).padStart(6, "0");
-          randomCSS += `${t} { outline: 1px dashed ${col} !important; }\n`;
+          randomCSS += `${t} { outline: 1px dashed ${randomColor()} !important; }\n`;
         });
-        randomCSS += "#super-webdev-hud-host * { outline: none !important; }\n";
         state.customStyleElement.textContent = randomCSS;
       } else {
         state.customStyleElement.textContent = `
           * {
             outline: 1px dashed ${state.outlinerColor} !important;
           }
-          #super-webdev-hud-host * {
-            outline: none !important;
-          }
         `;
       }
-      document.head.appendChild(state.customStyleElement);
+      // The toolbar lives in a shadow root, so these rules never reach its UI.
+      state.customStyleElement.textContent += "\n#super-webdev-hud-host { outline: none !important; }\n";
+      (document.head || document.documentElement).appendChild(state.customStyleElement);
     }
 
     drawOutlinerDrawer();

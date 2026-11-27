@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welcome to Pagewright</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <style>
+    :root {
+      --bg: #0c0c0e;
+      --card: #16161c;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f7f7fa;
+      --muted: #9a9aa3;
+      --accent: #b8a3fc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.55;
+    }
+    main { max-width: 760px; margin: 0 auto; padding: 48px 16px 64px; }
+    header { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+    header img { width: 48px; height: 48px; }
+    h1 { font-size: 28px; margin: 0; letter-spacing: -0.02em; }
+    .lead { color: var(--muted); font-size: 16px; margin: 8px 0 32px; }
+    h2 { font-size: 17px; margin: 32px 0 12px; }
+    ol, ul { padding-left: 20px; margin: 0; }
+    li { margin-bottom: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .card h3 { font-size: 14px; margin: 0 0 6px; }
+    .card p { font-size: 13px; color: var(--muted); margin: 0; }
+    kbd {
+      font-family: inherit; font-size: 13px; padding: 1px 6px;
+      border: 1px solid var(--border); border-radius: 5px; background: rgba(255, 255, 255, 0.06);
+    }
+    a { color: var(--accent); }
+    button.link { background: none; border: none; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+    .note { color: var(--muted); font-size: 13px; }
+    footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="assets/icon128.png" alt="">
+      <h1>Pagewright is ready</h1>
+    </header>
+    <p class="lead">A sidebar of design and front-end tools that works on the page you're viewing. Everything runs in your browser; nothing is sent to us.</p>
+
+    <h2>Get started</h2>
+    <ol>
+      <li>Pin Pagewright from the puzzle-piece menu in the toolbar so it's one click away.</li>
+      <li>Open any website. Pagewright stays out of the way until you ask for it.</li>
+      <li>Open the sidebar: click the toolbar icon and press <strong>Open sidebar</strong> (or pick a tool), or press <kbd id="kbd-toggle">Ctrl+Shift+E</kbd>. The same keys hide it again.</li>
+      <li>Jump straight to any tool with the command palette: <kbd id="kbd-palette">Alt+Shift+K</kbd>.</li>
+      <li>Close a tool's panel, press <kbd>Esc</kbd>, or click its button in the toolbar popup again to switch it off.</li>
+    </ol>
+    <p class="note" id="shortcut-note">Want different keys? <button class="link" id="open-shortcuts" type="button">Change keyboard shortcuts</button>.</p>
+
+    <h2>What's inside</h2>
+    <div class="grid">
+      <div class="card"><h3>Inspect and edit</h3><p>CSS inspector with live editing, text editor, move and delete elements, swap images, and export an element as HTML/CSS or to CodePen.</p></div>
+      <div class="card"><h3>Colors and fonts</h3><p>Eyedropper, page color palette with contrast checks, the list of fonts in use, and a Google Fonts previewer.</p></div>
+      <div class="card"><h3>Layout and capture</h3><p>Page ruler, layout outliner, responsive previews, an image extractor, and screenshots of the visible area, the full page, one element or a region you drag.</p></div>
+      <div class="card"><h3>Diagnostics</h3><p>Tech-stack detection with versions (frameworks, CMS, analytics, CDNs), an SEO meta overview and an accessibility audit.</p></div>
+    </div>
+
+    <h2>Good to know</h2>
+    <ul>
+      <li>Browser pages (such as <code>chrome://</code> pages) and the Chrome Web Store are protected, so extensions can't run there.</li>
+      <li>To use the tools on local <code>file://</code> pages, turn on "Allow access to file URLs" in the extension's details.</li>
+      <li>Want the sidebar on every page? Turn on <strong>Show the sidebar on every page</strong> in its Settings &gt; Appearance.</li>
+      <li>The sidebar's power button closes it and stops it from showing by itself; open it again from the toolbar icon or with the shortcut.</li>
+    </ul>
+
+    <footer>
+      <a href="privacy-policy.html">Privacy policy</a> ·
+      <a href="https://github.com/fineanmol/Super-WebDev-Pro/issues" target="_blank" rel="noopener noreferrer">Report a problem</a>
+    </footer>
+  </main>
+  <script src="welcome.js"></script>
+</body>
+</html>

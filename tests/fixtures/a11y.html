@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>A11y fixture</title>
+  <link rel="icon" href="/img/favicon.png">
+  <style>
+    body { font-family: Arial, sans-serif; background: #fff; color: #111; }
+    .faint { color: #bbbbbb; }
+    .hidden-thing { display: none; }
+  </style>
+</head>
+<body>
+  <h1>Title</h1>
+  <h2>Section</h2>
+  <h4 id="skip-heading">Skipped level</h4>
+  <p class="faint" id="low-contrast">This grey text is hard to read.</p>
+  <p id="dup">one</p><p id="dup">two</p>
+  <a href="/other.html" id="empty-link" style="display:inline-block;width:20px;height:20px;background:#1d4ed8;"><span></span></a>
+  <div tabindex="3" id="pos-tab">focus me first</div>
+  <iframe id="untitled-frame" srcdoc="<p>hi</p>" width="200" height="60"></iframe>
+  <button class="hidden-thing"></button>
+  <div aria-hidden="true"><button></button></div>
+</body>
+</html>

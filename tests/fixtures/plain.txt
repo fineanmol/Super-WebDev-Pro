@@ -1,0 +1,2 @@
+Plain text document.
+The content script runs here too; the HUD must not throw.

@@ -1,10 +1,10 @@
 import { state } from '../state.js';
-import { openDrawer, closeDrawer, showPremiumLockedDrawer } from '../ui/drawer.js';
+import { openDrawer, closeDrawer } from '../ui/drawer.js';
 import { ensureHUD } from '../ui/hud.js';
 import { showToast } from '../ui/toast.js';
 import { showHighlight, hideHighlight, updateInspectorTooltip, isHUDElement } from '../ui/highlight.js';
-import { deactivateCurrentTool, trackListener } from '../core/tool-manager.js';
-import { formatElementSelector, getFirstFontFamily, hexToRgb, rgbToHsl, extractColor } from '../utils.js';
+import { deactivateCurrentTool, trackListener, markKeyHandled } from '../core/tool-manager.js';
+import { isTypingTarget } from '../utils.js';
 
 export   function setupMoveElement() {
     function drawMoveDrawer() {
@@ -21,9 +21,9 @@ export   function setupMoveElement() {
             <span>🖱️</span> Reposition layout modules
           </div>
           <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; margin: 0;">
-            1. Hover and **click** an element to select it.
-            <br>2. **Drag it** around the screen, or use **Keyboard Arrows** (Shift for 10px increments) to shift its position.
-            <br>3. Click again to release.
+            1. Hover and <b>click</b> an element to select it.
+            <br>2. <b>Drag it</b> around the screen, or use the <b>arrow keys</b> (Shift for 10px steps).
+            <br>3. Click or press Esc to release it; Esc again closes the tool.
           </p>
         </div>
         <div style="margin-top:16px;">
@@ -70,6 +70,13 @@ export   function setupMoveElement() {
       if (isHUDElement(e.target)) return;
       e.preventDefault();
       e.stopPropagation();
+
+      // The click that ends a drag keeps the element selected for nudging.
+      if (justDragged) {
+        justDragged = false;
+        return;
+      }
+      if (e.target === document.body || e.target === document.documentElement) return;
 
       if (state.selectedElementForMove) {
         recordMove(state.selectedElementForMove);
@@ -121,7 +128,7 @@ export   function setupMoveElement() {
 
     // Keyboard Arrows adjust
     trackListener(document, "keydown", (e) => {
-      if (!state.selectedElementForMove) return;
+      if (!state.selectedElementForMove || isTypingTarget(e)) return;
       const el = state.selectedElementForMove;
 
       const { x: curX, y: curY } = getTranslate(el);
@@ -136,6 +143,7 @@ export   function setupMoveElement() {
         case "ArrowLeft": tx -= step; handled = true; break;
         case "ArrowRight": tx += step; handled = true; break;
         case "Escape":
+          markKeyHandled(e);
           recordMove(el);
           state.selectedElementForMove = null;
           hideHighlight();
@@ -153,6 +161,7 @@ export   function setupMoveElement() {
 
     // Mouse drag support
     let isDragging = false;
+    let justDragged = false;
     let dragStartX = 0, dragStartY = 0;
     let initialTx = 0, initialTy = 0;
 
@@ -161,6 +170,7 @@ export   function setupMoveElement() {
       if (e.target !== state.selectedElementForMove && !state.selectedElementForMove.contains(e.target)) return;
 
       isDragging = true;
+      justDragged = false;
       dragStartX = e.clientX;
       dragStartY = e.clientY;
 
@@ -175,6 +185,7 @@ export   function setupMoveElement() {
       if (!isDragging || !state.selectedElementForMove) return;
       const dx = e.clientX - dragStartX;
       const dy = e.clientY - dragStartY;
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) justDragged = true;
 
       state.selectedElementForMove.style.transform = `translate(${initialTx + dx}px, ${initialTy + dy}px)`;
 
@@ -185,7 +196,12 @@ export   function setupMoveElement() {
     trackListener(document, "mouseup", () => {
       if (isDragging) {
         isDragging = false;
-        recordMove(state.selectedElementForMove);
+        if (justDragged) {
+          recordMove(state.selectedElementForMove);
+          // If no click follows (released outside the element), don't swallow
+          // the user's next real click.
+          setTimeout(() => { justDragged = false; }, 0);
+        }
       }
     }, true);
   }

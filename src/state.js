@@ -7,6 +7,14 @@ export const state = {
   hostDiv: null,
   hostEl: null,
   toastEl: null,
+  sidebarVisible: false,
+  sidebarPosition: "right",
+
+  // Teardown callbacks registered by the active tool (see registerCleanup).
+  toolCleanups: [],
+  customStyleElement: null,
+  paletteReturnFocus: null,
+  eyeDropperOpen: false,
 
   // Tool specific state
   hoverEl: null,

@@ -1,25 +1,35 @@
 {
   "manifest_version": 3,
-  "name": "SuperDev Pro — Web Developer Toolkit",
+  "name": "Pagewright — Web Developer Toolkit",
+  "short_name": "Pagewright",
   "version": "1.0.0",
-  "description": "Free all-in-one web dev toolkit: inspect & edit CSS, pick colors, swap fonts, export elements, measure, extract images, screenshot.",
-  "permissions": ["activeTab", "scripting", "storage", "downloads"],
-  "host_permissions": ["*://*/*"],
+  "description": "Free web dev toolkit: inspect and edit CSS, pick colors, swap fonts, measure, export elements, grab images and take screenshots.",
+  "homepage_url": "https://github.com/fineanmol/Super-WebDev-Pro",
+  "minimum_chrome_version": "110",
+  "permissions": ["scripting", "storage", "downloads", "declarativeNetRequestWithHostAccess"],
+  "host_permissions": ["<all_urls>"],
   "background": {
     "service_worker": "background.js"
   },
   "commands": {
     "_execute_action": {
       "suggested_key": {
-        "default": "Ctrl+Shift+S",
-        "mac": "Command+Shift+S"
+        "default": "Alt+Shift+S",
+        "mac": "Alt+Shift+S"
       }
     },
     "toggle-sidebar": {
-      "description": "Toggle SuperDev sidebar",
+      "description": "Open or hide the Pagewright sidebar",
       "suggested_key": {
         "default": "Ctrl+Shift+E",
         "mac": "Command+Shift+E"
+      }
+    },
+    "open-command-palette": {
+      "description": "Open the Pagewright command palette",
+      "suggested_key": {
+        "default": "Alt+Shift+K",
+        "mac": "Alt+Shift+K"
       }
     }
   },
@@ -30,6 +40,7 @@
     }
   ],
   "action": {
+    "default_title": "Pagewright",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "assets/icon16.png",
@@ -43,5 +54,3 @@
     "128": "assets/icon128.png"
   }
 }
-
-

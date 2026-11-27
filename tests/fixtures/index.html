@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acme Cloud - Fast, secure hosting for modern teams</title>
+  <meta name="description" content="Acme Cloud gives modern product teams fast, secure, globally distributed hosting with built-in DDoS protection and edge caching.">
+  <meta name="robots" content="index, follow">
+  <meta name="generator" content="Acme Static Builder 2.1">
+  <link rel="canonical" href="https://acme.example/">
+  <meta property="og:title" content="Acme Cloud">
+  <meta property="og:description" content="Fast, secure hosting for modern teams.">
+  <meta property="og:image" content="/img/og-image.svg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="/img/og-image.svg">
+  <link rel="icon" href="/img/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/site.css">
+  <script src="/vendor/jquery-3.7.1.min.js"></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header" id="site-header">
+    <img id="logo" class="logo" src="/img/logo.svg" alt="Acme Cloud logo" width="160" height="48">
+    <nav class="nav" id="nav">
+      <a id="nav-link-pricing" href="/other.html">Pricing</a>
+      <a id="nav-link-docs" href="/other.html#docs">Docs</a>
+      <button id="icon-only-btn" class="icon-btn" type="button"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="currentColor"></circle></svg></button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="hero">
+      <h1 id="title" class="hero-title">Ship faster on the Acme edge</h1>
+      <p id="para-1" class="lead">Deploy globally in seconds. Every request is cached, compressed and protected.</p>
+      <button id="counter-btn" class="btn btn-primary" type="button">Clicked <span id="counter-val">0</span> times</button>
+    </section>
+
+    <h2 id="features-heading" class="section-title">Features</h2>
+    <div class="flex-row" id="flexrow">
+      <div class="card" id="card">
+        <h3 id="card-title">Edge caching</h3>
+        <p id="card-text" class="accent-text">Serve assets from 300+ locations.</p>
+      </div>
+      <div class="card" id="card-2">
+        <h3>DDoS protection</h3>
+        <p>Always-on mitigation for layer 3-7 attacks.</p>
+      </div>
+      <div class="card" id="promo">
+        <h3>Limited offer</h3>
+        <p>Get 3 months free on the Pro plan.</p>
+      </div>
+    </div>
+
+    <h2 id="gallery-heading" class="section-title">Gallery</h2>
+    <div class="grid" id="grid">
+      <img id="photo-png" src="/img/photo.png" alt="Product screenshot" width="128" height="128">
+      <img id="photo-srcset" src="/img/photo-1x.svg" srcset="/img/photo-1x.svg 1x, /img/photo-2x.svg 2x" alt="Dashboard preview" width="320" height="200">
+      <img id="noalt" src="/img/photo-1x.svg" width="160" height="100">
+      <img id="decorative" src="/img/decorative.svg" alt="" width="40" height="40">
+    </div>
+
+    <h2 id="contact-heading" class="section-title">Contact</h2>
+    <form id="contact-form" class="form" action="/other.html" method="get">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" placeholder="you@example.com">
+      <label>Company <input id="company" name="company" type="text"></label>
+      <input id="unlabeled" name="phone" type="tel" placeholder="Phone">
+      <textarea id="message" name="message" aria-label="Message"></textarea>
+      <button id="submit-btn" class="btn btn-primary" type="submit">Send message</button>
+    </form>
+  </main>
+
+  <footer class="site-footer" id="footer">
+    <p>&copy; 2026 Acme Cloud. <code id="code-sample">npm i acme-cli</code></p>
+  </footer>
+</body>
+</html>
