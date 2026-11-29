@@ -26356,16 +26356,13 @@ self.onmessage = (e) => { const r = runRegex(e.data); r.id = e.data.id; self.pos
       .sidebar-pinned > .sidebar-cat { scroll-snap-align: start; }
       .sidebar-cat {
         flex-shrink: 0;
-        /* Labels are 12px (the HUD's minimum text size), so they use the
-           short title-case names and the full rail width, with no chevron;
-           an open group is tinted teal instead. */
+        /* Readable pill labels: 13px bold on a 22px chip, using the full
+           rail width. There is no chevron; an open group is tinted teal. */
         width: 100%;
-        max-width: 44px;
-        /* 16px tall with no top margin: the same 20px pitch as before the
-           labels grew to 12px, so 13 groups still fit under the favorites. */
-        height: 16px;
-        margin-top: 0;
-        padding: 0;
+        max-width: 46px;
+        height: 22px;
+        margin: 4px 0 1px;
+        padding: 0 2px;
         border: none;
         border-radius: 8px;
         display: flex;
@@ -26373,18 +26370,18 @@ self.onmessage = (e) => { const r = runRegex(e.data); r.id = e.data.id; self.pos
         justify-content: center;
         overflow: hidden;
         white-space: nowrap;
-        background: rgba(255, 255, 255, 0.06);
-        color: #c4c4cc;
+        background: rgba(255, 255, 255, 0.08);
+        color: #d4d4dc;
         font-family: inherit;
-        font-size: 12px;
-        font-weight: 600;
+        font-size: 13px;
+        font-weight: 700;
         line-height: 1;
-        letter-spacing: 0;
+        letter-spacing: 0.01em;
         cursor: pointer;
         transition: background var(--t), color var(--t);
       }
-      /* Closed groups stack tightly so 13 of them fit under the favorites. */
-      .sidebar-cat[aria-expanded="false"] + .sidebar-cat { margin-top: -2px; }
+      /* Closed groups stack a little tighter so 13 of them stay in view. */
+      .sidebar-cat[aria-expanded="false"] + .sidebar-cat { margin-top: 2px; }
       .sidebar-cat:hover { background: rgba(255, 255, 255, 0.14); color: var(--text-primary); }
       .sidebar-cat[aria-expanded="true"] { color: var(--accent-purple); background: rgba(94, 234, 212, 0.14); }
       .sidebar-cat[aria-expanded="true"]:hover { background: rgba(94, 234, 212, 0.22); }
