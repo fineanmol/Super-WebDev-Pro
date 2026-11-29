@@ -1,1 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200" viewBox="0 0 400 200"><rect width="400" height="200" fill="#1e293b"/><text x="200" y="110" fill="#fff" font-size="24" text-anchor="middle" font-family="sans-serif">Standalone SVG document</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200" viewBox="0 0 400 200"><rect width="400" height="200" fill="#1e293b"/><text x="200" y="110" fill="#fff" font-family="sans-serif" font-size="24" text-anchor="middle">Standalone SVG document</text></svg>
