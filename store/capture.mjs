@@ -129,8 +129,8 @@ async function main() {
     <img src="${icon}" style="width:${iconSize}px;height:${iconSize}px;position:relative;image-rendering:auto">
     <div style="position:relative;color:#f8fafc">
       <div style="font-size:${title}px;font-weight:800;letter-spacing:-.02em;line-height:1">Inspectr</div>
-      <div style="font-size:${line}px;color:#99f6e4;margin-top:${Math.round(line * 0.6)}px;font-weight:600;line-height:1.25">Inspect, measure and tweak any page</div>
-      ${sub ? `<div style="font-size:${sub}px;color:#a3afc2;margin-top:${Math.round(sub * 0.8)}px;line-height:1.4">CSS inspector · colors · fonts · ruler · responsive preview · SEO &amp; accessibility checks</div>` : ""}
+      <div style="font-size:${line}px;color:#99f6e4;margin-top:${Math.round(line * 0.6)}px;font-weight:600;line-height:1.25">52 tools to inspect, measure and tweak any page</div>
+      ${sub ? `<div style="font-size:${sub}px;color:#a3afc2;margin-top:${Math.round(sub * 0.8)}px;line-height:1.4">CSS inspector · colors · fonts · ruler · responsive preview · SEO · API tester · scraper</div>` : ""}
     </div></body></html>`;
   const tp = await ctx.newPage();
   await tp.setViewportSize({ width: 440, height: 280 });
